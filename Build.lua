@@ -50,6 +50,12 @@ workspace "Project"
 		return basePath .. "SDL2-" .. sdl_version .. "/lib/" .. platformPath .. "/" .. architecturePath
 	end
 
+	function get_libdir(basePath)
+		return {
+			basePath .. OutputDir
+		}
+	end
+
 
 	-- Include Core build script
 	include "App/Build-App.lua"
