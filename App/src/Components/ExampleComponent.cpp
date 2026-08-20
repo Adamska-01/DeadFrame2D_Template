@@ -1,18 +1,17 @@
 #include "Components/ExampleComponent.h"
-#include <Engine/Components/Transform.h>
-#include <Engine/Entity/GameObject.h>
+#include <Engine/ECS/Component/Transform.h>
+#include <Engine/ECS/Entity/Object/Core/GameObject.h>
 #include <Utilities/Debugging/Guards.h>
 
 
-using namespace DeadFrame2D::Core;
-using namespace DeadFrame2D::Engine;
-using namespace DeadFrame2D::Utilities;
-using namespace DeadFrame2D::Constants;
+using namespace DF2D::Core;
+using namespace DF2D::Engine;
+using namespace DF2D::Utilities;
+using namespace DF2D::Constants;
 
 
 ExampleComponent::ExampleComponent(float amplitude, float frequency, float rotationSpeed)
-	: transform(nullptr),
-	initialPosition(Vector2F::Zero),
+	: initialPosition(Vector2F::Zero),
 	timeAccumulator(0.0f),
 	amplitude(amplitude),
 	frequency(frequency),
@@ -22,9 +21,7 @@ ExampleComponent::ExampleComponent(float amplitude, float frequency, float rotat
 
 void ExampleComponent::Init()
 {
-	transform = OwningObject.lock()->GetComponent<Transform>();
-
-	GuardAgainstNull(transform, "ExampleComponent::Init: Transform not found from ExampleComponent.");
+	transform = Guard::AgainstNullAssignment(GetGameObject()->GetTransform(), NAME_OF(transform));
 }
 
 void ExampleComponent::Start()

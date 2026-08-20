@@ -1,17 +1,10 @@
 #pragma once
 #include <Core/Math/Vector2.h>
-#include <Engine/Entity/GameObject.h>
+#include <Engine/ECS/Entity/Object/Core/GameObject.h>
 
 
-class ExampleBlueprint : public DeadFrame2D::Engine::GameObject
+class ExampleBlueprint : public DF2D::Engine::GameObject
 {
-private:
-	DeadFrame2D::Core::Vector2F startPos;
-
-
 public:
-	ExampleBlueprint(DeadFrame2D::Core::Vector2F startPos);
-
-
-	virtual void ConstructGameObject() override;
+	ExampleBlueprint(DF2D::Core::Vector2F startPos);
 };

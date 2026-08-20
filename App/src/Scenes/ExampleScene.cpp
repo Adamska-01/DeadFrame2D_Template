@@ -1,33 +1,31 @@
 #include "Blueprints/ExampleBlueprint.h"
 #include "Scenes/ExampleScene.h"
 #include <Constants/CommonColors.h>
-#include <Core/CoreEvents/EventManager.h>
+#include <Core/Context/Systems/Rendering/Renderer.h>
 #include <Core/Math/Vector2.h>
-#include <Core/SubSystems/Systems/Renderer.h>
+#include <Core/Services/Events/EventManager.h>
 #include <Engine/Blueprints/UI/ButtonBlueprint.h>
-#include <Engine/Components/Rendering/Camera.h>
-#include <Engine/Components/Transform.h>
-#include <Engine/Components/UI/Button.h>
-#include <Engine/Components/UI/Canvas.h>
-#include <Engine/Components/UI/Layout/VerticalLayoutGroup.h>
-#include <Engine/Components/UI/TextMesh.h>
-#include <Engine/SceneSystem/SceneManager.h>
+#include <Engine/ECS/Component/Rendering/Camera/Camera.h>
+#include <Engine/ECS/Component/Transform.h>
+#include <Engine/ECS/Component/UI/Button.h>
+#include <Engine/ECS/Component/UI/Canvas.h>
+#include <Engine/ECS/Component/UI/Layout/VerticalLayoutGroup.h>
+#include <Engine/ECS/Component/UI/TextMesh.h>
+#include <Engine/ECS/System/Scene/SceneManager.h>
 
 
-using namespace DeadFrame2D::Core;
-using namespace DeadFrame2D::Engine;
-using namespace DeadFrame2D::Data;
-using namespace DeadFrame2D::Constants;
+using namespace DF2D::Core;
+using namespace DF2D::Engine;
+using namespace DF2D::Data;
+using namespace DF2D::Constants;
 
 
-std::weak_ptr<ButtonBlueprint> ExampleScene::CreateButton(const std::string& text, const std::function<void()>& onPressedHandler, const std::function<void()>& onEnterHandler)
+ObjectHandle<ButtonBlueprint> ExampleScene::CreateButton(const std::string& text, const std::function<void()>& onPressedHandler, const std::function<void()>& onEnterHandler)
 {
 	ButtonBlueprintModel buttonConfiguration =
 	{
 		ButtonComponentModel
 		{
-			.onPressedHandler = onPressedHandler,
-			.onEnterHandler = onEnterHandler,
 			.buttonSize = Vector2F{ 275.0f, 80.0f }
 		},
 		TextMeshComponentModel
@@ -40,14 +38,21 @@ std::weak_ptr<ButtonBlueprint> ExampleScene::CreateButton(const std::string& tex
 		}
 	};
 
-	return GameObject::Instantiate<ButtonBlueprint>(buttonConfiguration);
+	auto buttonObj = GameObject::Instantiate<ButtonBlueprint>(buttonConfiguration);
+
+	// Handles registered with the button's own handle expire automatically when the button is destroyed.
+	auto button = buttonObj->GetComponent<Button>();
+	button->AddPressedCallback(button, onPressedHandler);
+	button->AddEnterCallback(button, onEnterHandler);
+
+	return buttonObj;
 }
 
-std::weak_ptr<GameObject> ExampleScene::CreateText(const std::string& text)
+ObjectHandle<GameObject> ExampleScene::CreateText(const std::string& text)
 {
 	auto textMeshObject = GameObject::Instantiate<GameObject>();
 
-	textMeshObject.lock()->AddComponent<TextMesh>(TextMeshComponentModel
+	textMeshObject->AddComponent<TextMesh>(TextMeshComponentModel
 		{
 			.text = text,
 			.textColor = CommonColors::ORANGE,
@@ -61,43 +66,45 @@ std::weak_ptr<GameObject> ExampleScene::CreateText(const std::string& text)
 
 void ExampleScene::Enter()
 {
-	auto renderTargetSize = Renderer::GetResolutionTarget();
+	auto renderTargetSize = SceneManager::GetCoreContext().renderer->GetResolutionTarget();
 
 	// Camera (without nothing will render!)
 	auto cameraObj = GameObject::Instantiate<GameObject>();
-	cameraObj.lock()->AddComponent<Camera>();
+	cameraObj->AddComponent<Camera>();
 
 	// Canvas
 	auto canvasObject = GameObject::Instantiate<GameObject>();
-	canvasObject.lock()->AddComponent<Canvas>();
+	canvasObject->AddComponent<Canvas>();
 
 	// Text
 	auto title = CreateText("Example Scene");
-	title.lock()->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.5f, renderTargetSize.y * 0.1f });
-	
+	title->SetParent(canvasObject);
+	title->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.5f, renderTargetSize.y * 0.1f });
+
 	auto layoutTitle = CreateText("UI Example\n ");
 
 	auto gameObjectTitle = CreateText("GameObject Example\n ");
-	gameObjectTitle.lock()->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.7f, renderTargetSize.y * 0.4f });
+	gameObjectTitle->SetParent(canvasObject);
+	gameObjectTitle->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.7f, renderTargetSize.y * 0.4f });
 
 	// Buttons
 	auto continueButton = CreateButton("Click Me!", []() {}, []() {});
-	auto quitButton = CreateButton("Quit", []() { EventManager::SendSystemEvent(SDL_EventType::SDL_QUIT); }, []() {});
+	auto quitButton = CreateButton("Quit", []() { SceneManager::GetServiceContext().eventManager->RequestQuit(); }, []() {});
 
 	// Navigation
-	continueButton.lock()->GetComponent<Button>()->SetNavigableDownElement(quitButton.lock()->GetComponent<Button>());
-	quitButton.lock()->GetComponent<Button>()->SetNavigableUpElement(continueButton.lock()->GetComponent<Button>());
+	continueButton->GetComponent<Button>()->SetNavigableDownElement(quitButton->GetComponent<Button>());
+	quitButton->GetComponent<Button>()->SetNavigableUpElement(continueButton->GetComponent<Button>());
 
 	// Layout
 	auto layout = GameObject::Instantiate<GameObject>();
-	layout.lock()->AddComponent<VerticalLayoutGroup>(20.0f, LayoutPadding());
-	layout.lock()->GetComponent<Transform>()->SetWorldPosition({ renderTargetSize.x * 0.3f, renderTargetSize.y * 0.5f });
+	layout->AddComponent<VerticalLayoutGroup>(20.0f, LayoutPadding());
+	layout->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.3f, renderTargetSize.y * 0.5f });
 
-	layout.lock()->AddChildGameObject(layoutTitle);
-	layout.lock()->AddChildGameObject(continueButton);
-	layout.lock()->AddChildGameObject(quitButton);
+	layoutTitle->SetParent(layout);
+	continueButton->SetParent(layout);
+	quitButton->SetParent(layout);
 
-	canvasObject.lock()->AddChildGameObject(layout);
+	layout->SetParent(canvasObject);
 
 	// Blueprint
 	auto blueprintExample = GameObject::Instantiate<ExampleBlueprint>(Vector2F(renderTargetSize.x * 0.2f, renderTargetSize.y * 0.05f));

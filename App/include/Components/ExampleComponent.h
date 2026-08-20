@@ -1,20 +1,24 @@
 #pragma once
 #include <Core/Math/Vector2.h>
-#include <Engine/Components/GameComponent.h>
+#include <Engine/ECS/Entity/Component/Core/GameComponent.h>
+#include <Engine/ECS/Entity/Component/Handle/ComponentHandle.h>
 
 
-namespace DeadFrame2D::Engine
+namespace DF2D::Engine
 {
 	class Transform;
 }
 
 
-class ExampleComponent : public DeadFrame2D::Engine::GameComponent
+class ExampleComponent : public DF2D::Engine::GameComponent
 {
-private:
-	DeadFrame2D::Engine::Transform* transform;
+	TYPE_INFO(ExampleComponent, DF2D::Engine::GameComponent);
 
-	DeadFrame2D::Core::Vector2F initialPosition;
+
+private:
+	DF2D::Engine::ComponentHandle<DF2D::Engine::Transform> transform;
+
+	DF2D::Core::Vector2F initialPosition;
 
 	float timeAccumulator;
 

@@ -1,15 +1,16 @@
 #include "Application.h"
 #include "Scenes/ExampleScene.h"
-#include <Core/SubSystems/Systems/Window.h>
+#include <Core/Context/SystemInitializer.h>
+#include <Core/Context/Systems/Window/Window.h>
 
 
-using namespace DeadFrame2D::Core;
-using namespace DeadFrame2D::Engine;
+using namespace DF2D::Core;
+using namespace DF2D::Engine;
 
 
 Application::Application()
 {
-	Window::SetWindowTitle("Hello World!");
+	systemInitializer->GetCoreContext().window->SetWindowTitle("Hello World!");
 
 	SceneManager::LoadScene<ExampleScene>();
 }

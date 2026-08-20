@@ -1,8 +1,8 @@
 #pragma once
-#include <Core/Engine.h>
+#include <Core/DeadFrameRuntime.h>
 
 
-class Application : public DeadFrame2D::Core::Engine
+class Application : public DF2D::Core::DeadFrameRuntime
 {
 public:
 	Application();
