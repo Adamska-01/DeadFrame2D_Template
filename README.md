@@ -1,4 +1,4 @@
-# <img src="https://github.com/Adamska-01/DeadFrame2D/blob/master/Shared/Resources/Logos/Window_Icon.png?raw=true" alt="DeadFrame2D" title="DeadFrame2D" width="32"/> DeadFrame2D Template
+# <img src="https://github.com/Adamska-01/DeadFrame2D/blob/master/Resources/Logos/Window_Icon.png?raw=true" alt="DeadFrame2D" title="DeadFrame2D" width="32"/> DeadFrame2D Template
 
 This is a minimal template project using the [**DeadFrame2D**](https://github.com/Adamska-01/DeadFrame2D) engine as a submodule. It's intended as a clean starting point for new 2D game projects.
 
