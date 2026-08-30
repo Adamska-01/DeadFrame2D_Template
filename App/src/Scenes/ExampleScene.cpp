@@ -1,5 +1,6 @@
 #include "Blueprints/ExampleBlueprint.h"
 #include "Scenes/ExampleScene.h"
+#include "Scenes/ParticleShowcaseScene.h"
 #include <Constants/CommonColors.h>
 #include <Core/Context/Systems/Rendering/Renderer.h>
 #include <Core/Math/Vector2.h>
@@ -89,11 +90,14 @@ void ExampleScene::Enter()
 
 	// Buttons
 	auto continueButton = CreateButton("Click Me!", []() {}, []() {});
+	auto particlesButton = CreateButton("Particles", []() { SceneManager::LoadScene<ParticleShowcaseScene>(); }, []() {});
 	auto quitButton = CreateButton("Quit", []() { SceneManager::GetServiceContext().eventManager->RequestQuit(); }, []() {});
 
 	// Navigation
-	continueButton->GetComponent<Button>()->SetNavigableDownElement(quitButton->GetComponent<Button>());
-	quitButton->GetComponent<Button>()->SetNavigableUpElement(continueButton->GetComponent<Button>());
+	continueButton->GetComponent<Button>()->SetNavigableDownElement(particlesButton->GetComponent<Button>());
+	particlesButton->GetComponent<Button>()->SetNavigableUpElement(continueButton->GetComponent<Button>());
+	particlesButton->GetComponent<Button>()->SetNavigableDownElement(quitButton->GetComponent<Button>());
+	quitButton->GetComponent<Button>()->SetNavigableUpElement(particlesButton->GetComponent<Button>());
 
 	// Layout
 	auto layout = GameObject::Instantiate<GameObject>();
@@ -102,6 +106,7 @@ void ExampleScene::Enter()
 
 	layoutTitle->SetParent(layout);
 	continueButton->SetParent(layout);
+	particlesButton->SetParent(layout);
 	quitButton->SetParent(layout);
 
 	layout->SetParent(canvasObject);
