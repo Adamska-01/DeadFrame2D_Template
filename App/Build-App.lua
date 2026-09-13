@@ -22,14 +22,8 @@ project "App"
 		-- Include Core
 		"include",
 		"../Core/DeadFrame2D/include",
-		"../Core/Vendor/nlohmann-3.11.3", 
-		"../Core/Vendor/Box2D/Module/include",
-		"../Core/Vendor/tinyxml2-10.0.0", 
-		-- There are a lot of useful sdl structs/classes that the app could use
-		"../Core/Vendor/SDL/SDL2-2.30.10/include",
-		"../Core/Vendor/SDL/SDL2_image-2.8.2/include",
-		"../Core/Vendor/SDL/SDL2_ttf-2.22.0/include",
-		"../Core/Vendor/SDL/SDL2_mixer-2.8.0/include"
+		"../Core/Vendor/nlohmann-3.11.3", -- read/write JSON directly
+		"../Core/Vendor/SDL/SDL2-2.30.10/include" -- Main.cpp includes SDL.h for the SDL_main rename
 	}
 
 	links { "DeadFrame2D" }
@@ -43,7 +37,6 @@ project "App"
 		local libs = {
 			SDL2       = "2.30.10",
 			SDL2_image = "2.8.2",
-			SDL2_ttf   = "2.22.0",
 			SDL2_mixer = "2.8.0"
 		}
 		local engineDir = "../Core/DeadFrame2D/Binaries/" .. osName .. "-" .. "%{cfg.architecture}" .. "/%{cfg.buildcfg}/"
@@ -83,20 +76,17 @@ project "App"
 		architecture "x64"
 
 
-	-- Windows
+	-- SDL2main supplies WinMain for the Release/WindowedApp config (see Main.cpp's SDL.h include);
+	-- SDL2 resolves the symbols SDL2main's own startup code calls into (SDL_SetMainReady, etc).
 	filter "system:windows"
-		links { "SDL2main", "SDL2", "Box2D" } -- Horrible :( (Box2D will be removed)
+		links { "SDL2main", "SDL2" }
 
 	filter { "system:windows", "platforms:x86" }
-		libdirs(table.join(
-			get_sdl_libdirs("../Core/Vendor/SDL/", "Windows", "x86"),
-			get_libdir("../Core/Vendor/Box2D/Binaries/")))
+		libdirs(get_sdl_libdirs("../Core/Vendor/SDL/", "Windows", "x86"))
 		configure_postbuild("windows", "x86")
 
 	filter { "system:windows", "platforms:x64" }
-		libdirs(table.join(
-			get_sdl_libdirs("../Core/Vendor/SDL/", "Windows", "x64"),
-			get_libdir("../Core/Vendor/Box2D/Binaries/")))
+		libdirs(get_sdl_libdirs("../Core/Vendor/SDL/", "Windows", "x64"))
 		configure_postbuild("windows", "x64")
 
 
