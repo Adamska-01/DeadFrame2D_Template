@@ -1,17 +1,10 @@
 /*
-	Settings scene theme -- NieR: Automata's system menu, translated to a dark palette (the reference
-	itself is a light cream/paper theme; kept dark here to stay consistent with the rest of the game).
+	Settings scene deltas on top of theme.rcss's shared panel/button base. NieR: Automata's system
+	menu, translated to a dark palette. One selection language throughout: unselected = thin outline,
+	selected/active = solid light-on-dark fill, focus = brighter hairline. Nothing ever moves on hover.
 
-	The whole point of that reference is restraint: flat fills, hairline borders, hard corners, no
-	glow, no bounce. So this file avoids everything the previous "go crazy" theme reached for --
-	gradients, border-radius, spring-y hover transforms -- in favour of one selection language used
-	everywhere: unselected is a thin outline, selected/active is a solid light-on-dark fill, focus is
-	a brighter hairline. Buttons still change look on :hover, but only by brightening a border, never
-	by moving -- a widget that visibly relocates under the pointer is the exact "moves too much"
-	complaint this theme replaces.
-
-	`box-shadow` and gradient decorators are still off the table on this render backend; see
-	RmlRenderInterface (geometry/texture/scissor/transform only, no offscreen layers) for why.
+	box-shadow and gradients aren't supported by this render backend (RmlRenderInterface only does
+	geometry/texture/scissor/transform, no offscreen layers) -- not a style choice, a hard limit.
 */
 
 body
@@ -20,14 +13,11 @@ body
 }
 
 /*
-	RectTransform's sizeDelta is the box a component was allocated in the layout -- the same meaning
-	`box-sizing: border-box` gives `width`/`height`. Left at RCSS's default `content-box`, an
-	element's padding and border get added ON TOP of that allocation instead of eating into it: a
-	36dp-tall row whose input field carries the engine's default 6dp/2dp padding/border rendered at
-	52dp, 16dp taller than the row that contained it, and the overflow spilled into (and visibly cut
-	through) whatever came next in the page's vertical flow.
+	border-box, not RCSS's default content-box: RectTransform's sizeDelta is the box a component was
+	allocated, and content-box adds padding/border ON TOP of that instead of eating into it -- a 36dp
+	row's input field rendered at 52dp and spilled into the next row. `button` already gets this from
+	theme.rcss; only this scene's other widget types need it here.
 */
-button,
 input,
 select,
 textarea
@@ -40,8 +30,7 @@ textarea
 
 .panel
 {
-	background-color: #17171bff;
-	border: 2dp #56565eff;
+	border-width: 2dp;
 }
 
 /* A one-shot entrance: a quick fade/slide in, not a spring. */
@@ -85,21 +74,12 @@ textarea
 }
 
 /*
-	A hairline under every row doubles as the only spacing cue this theme needs between controls --
-	SettingsScene sets the page's own row-to-row layout spacing to zero for exactly this reason, so
-	this padding is the *only* thing setting rows apart, not one of two.
-
-	Equal top/bottom padding is what actually centers a row's control between its two hairlines: the
-	one above (the previous row's own border-bottom, or the panel edge for the first row) and the one
-	below (this row's own). Uneven padding, or spacing on top of padding, put the two hairlines
-	different distances from the control no matter how well the control was centered within the row
-	itself -- which is exactly what still looked off after only adding `align-items: center` for the
-	control's OWN cross-axis position: that fixes the control's position inside the row, not the
-	row's position between its neighbours.
-
-	`align-items: center` still matters too: a row's control is shorter than the row itself (a
-	slider's tick bed is the full ROW_HEIGHT, but a checkbox is fixed at 24dp), and flex's default
-	cross-axis alignment top-aligns a child with an explicit size instead of centering it.
+	The border-bottom hairline is the only spacing between rows -- SettingsScene sets row-to-row
+	layout spacing to zero on purpose, so this padding is the one thing doing that job, not two
+	fighting each other. Padding must be equal top/bottom too: that's what centers a row's control
+	between its own hairline and the one above it; align-items only centers the control within the
+	row, not the row's gap between neighbours. align-items: center still matters on its own -- a
+	control (24dp checkbox vs full-height slider) is often shorter than the row itself.
 */
 .row
 {
@@ -114,46 +94,11 @@ textarea
 
 button
 {
-	display: block;
-	background-color: #1c1c20ff;
-	border: 1dp #4a4a52ff;
-	color: #e6e6eaff;
 	font-size: 18dp;
-	text-align: center;
-	text-transform: uppercase;
-	letter-spacing: 2dp;
-	padding: 10dp 18dp;
-	cursor: pointer;
-	transition: border-color 0.08s linear, background-color 0.08s linear, color 0.08s linear;
 }
 
-button:hover
-{
-	border-color: #ffffffff;
-}
-
-button:active
-{
-	background-color: #e6e6eaff;
-	color: #101012ff;
-}
-
-button:focus
-{
-	border-color: #ffffffff;
-	border-width: 2dp;
-}
-
-button.disabled
-{
-	color: #55555aff;
-	border-color: #2a2a2eff;
-}
-
-/* The Save button used to be a permanently bright, animated fill -- which made it look "selected" at
-   all times regardless of actual focus, and is exactly why it read as stuck highlighted the moment a
-   tab was picked with the mouse. It is a plain button now; bold weight is the only thing marking it
-   as the primary action, and it only lights up on the same :hover/:focus terms as every other button. */
+/* Bold weight is the only thing marking Save as the primary action -- it used to be a permanently
+   bright animated fill, which read as stuck "selected" even without focus. */
 button.cta
 {
 	font-weight: bold;
@@ -185,11 +130,8 @@ button.tab-button:hover
 	border-bottom-color: #7a7a82ff;
 }
 
-/* Overrides the plain `button:focus` rule explicitly: same selector weight, declared later would
-   normally win regardless of order, but relying on source order there previously meant this rule
-   (also declared later, but as a *different* selector) still had to be listed here to actually apply
-   -- `.tab-button`'s own border was clobbering the focus ring, so keyboard/gamepad navigation looked
-   dead even though focus was moving correctly. */
+/* `button.tab-button`'s own border ties `button:focus` on specificity and loads after it, so it wins
+   and hides the focus ring without this: a `.tab-button`-specific `:focus` rule to outrank both. */
 button.tab-button:focus
 {
 	border-color: #ffffffff;
@@ -220,16 +162,10 @@ button.tab-button.tab-active:focus
 /* --- Sliders (volume) ------------------------------------------------------------------------------- */
 
 /*
-	The entire visible slider is two tick-pattern textures (see SettingsScene::GenerateVolumeTickTextures
-	and CreateVolumeSlider) -- an "unfilled" one always fully visible, and a "filled" one sat inside a
-	`.tick-clip` container whose width is the only thing CreateVolumeSlider ever changes, revealing more
-	or less of it. There is no separate handle: the real <input type="range"> underneath still supplies
-	dragging and keyboard/gamepad input exactly as before, but every one of its own parts (track,
-	progress, handle) is made fully transparent here, so nothing of its own is ever drawn over the two
-	tick layers. Interaction tier (resting/focused/editing) is baked into the tint CreateVolumeSlider's
-	own refresh closure applies to those two images, not expressed as an RCSS pseudo-class here, since
-	there is no longer a single element for one to select -- see CreateVolumeSlider for the
-	LEFT/RIGHT-must-be-entered-first gating that drives it.
+	The visible slider is two tick-pattern textures, not this widget (see CreateVolumeSlider): an
+	always-visible "unfilled" one and a "filled" one clipped by `.tick-clip`'s width. The real
+	<input type="range"> still handles drag/keyboard input, but every part of its own rendering
+	(track, progress, handle) is made transparent here so it draws nothing over the tick layers.
 */
 input.range,
 input.range slidertrack,
@@ -246,12 +182,8 @@ input.range sliderbar
 	overflow: hidden;
 }
 
-/*
-	The engine defaults (DeadFrame2D.rcss) paint the handle orange on :hover/:active, and again on
-	:focus of the input itself -- a pseudo-class selector outranks the plain one above regardless of
-	which stylesheet loaded second, so without this the "invisible" handle still flashed orange
-	under the cursor or while being dragged, right through the tick row it's supposed to leave alone.
-*/
+/* Engine defaults paint the handle orange on :hover/:active/:focus, outranking the plain rule above
+   by specificity regardless of load order -- without this it flashes orange through the tick row. */
 input.range sliderbar:hover,
 input.range sliderbar:active,
 input.range:focus sliderbar

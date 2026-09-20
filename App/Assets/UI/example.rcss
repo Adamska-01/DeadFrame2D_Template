@@ -1,25 +1,14 @@
 /*
-	Shared theme for every showcase scene except Settings (ExampleScene, ParticleShowcaseScene,
-	BlueprintShowcaseScene) -- loaded on top of the engine defaults, which is what makes hover/focus
-	styling possible without any component code: the UI backend owns hit testing and flips the
-	pseudo-class itself.
-
-	Same NieR: Automata-derived language as settings.rcss: flat fills, hairline borders, hard
-	corners, no gradients, no glow, no bouncy hover transforms -- see that file's header for the
-	render-backend reasons box-shadow/gradient decorators stay off the table. Kept here in its own
-	file (not merged into settings.rcss) because these are separate canvases in separate scenes, each
-	loading only the sheet it needs.
-
-	Only panel/button rules live here: none of these scenes use a checkbox, range, dropdown or text
-	input -- those were UIWidgetsScene's alone, and that scene is gone.
+	Deltas on top of theme.rcss's shared panel/button base, for every showcase scene except Settings
+	(ExampleScene, ParticleShowcaseScene, BlueprintShowcaseScene). Only panel/button rules: none of
+	these scenes use a checkbox, range, dropdown or text input.
 */
 
 /* --- Panel --------------------------------------------------------------------------------------- */
 
 .panel
 {
-	background-color: #17171bff;
-	border: 1dp #56565eff;
+	border-width: 1dp;
 }
 
 .panel:hover
@@ -32,39 +21,5 @@
 
 button
 {
-	box-sizing: border-box;
-	display: block;
-	background-color: #1c1c20ff;
-	border: 1dp #4a4a52ff;
-	color: #e6e6eaff;
 	font-size: 20dp;
-	text-align: center;
-	text-transform: uppercase;
-	letter-spacing: 2dp;
-	padding: 10dp 18dp;
-	cursor: pointer;
-	transition: border-color 0.08s linear, background-color 0.08s linear, color 0.08s linear;
-}
-
-button:hover
-{
-	border-color: #ffffffff;
-}
-
-button:active
-{
-	background-color: #e6e6eaff;
-	color: #101012ff;
-}
-
-button:focus
-{
-	border-color: #ffffffff;
-	border-width: 2dp;
-}
-
-button.disabled
-{
-	color: #55555aff;
-	border-color: #2a2a2eff;
 }

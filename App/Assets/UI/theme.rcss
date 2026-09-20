@@ -1,0 +1,56 @@
+/*
+	Shared panel/button base, loaded by every scene before its own sheet (sheets accumulate, so a
+	scene only needs to declare what's different about it -- see Canvas::OnElementCreated).
+
+	NieR: Automata-derived look: flat fills, hairline borders, hard corners, no gradients/glow/bounce.
+	box-shadow and gradients aren't supported by this render backend regardless (see settings.rcss).
+*/
+
+/* --- Panel --------------------------------------------------------------------------------------- */
+
+.panel
+{
+	background-color: #17171bff;
+	border-color: #56565eff;
+}
+
+
+/* --- Buttons ------------------------------------------------------------------------------------------ */
+
+button
+{
+	box-sizing: border-box;
+	display: block;
+	background-color: #1c1c20ff;
+	border: 1dp #4a4a52ff;
+	color: #e6e6eaff;
+	text-align: center;
+	text-transform: uppercase;
+	letter-spacing: 2dp;
+	padding: 10dp 18dp;
+	cursor: pointer;
+	transition: border-color 0.08s linear, background-color 0.08s linear, color 0.08s linear;
+}
+
+button:hover
+{
+	border-color: #ffffffff;
+}
+
+button:active
+{
+	background-color: #e6e6eaff;
+	color: #101012ff;
+}
+
+button:focus
+{
+	border-color: #ffffffff;
+	border-width: 2dp;
+}
+
+button.disabled
+{
+	color: #55555aff;
+	border-color: #2a2a2eff;
+}
