@@ -1,23 +1,21 @@
 #pragma once
 #include <Core/Math/Vector2.h>
+#include <Data/Components/UI/Layout/UIAnchor.h>
+#include <Engine/ECS/Component/Particles/ParticleEmitter.h>
+#include <Engine/ECS/Entity/Object/Core/GameObject.h>
 #include <Engine/ECS/System/Scene/Scene.h>
-#include <functional>
 #include <string>
-
-
-namespace DF2D::Engine
-{
-	class ButtonBlueprint;
-	class GameObject;
-}
+#include <vector>
 
 
 class ParticleShowcaseScene : public DF2D::Engine::Scene
 {
 private:
-	DF2D::Engine::ObjectHandle<DF2D::Engine::ButtonBlueprint> CreateButton(const std::string& text, const std::function<void()>& onPressedHandler, const std::function<void()>& onEnterHandler);
+	std::vector<DF2D::Engine::ComponentHandle<DF2D::Engine::ParticleEmitter>> emitters;
 
-	DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject> CreateText(const std::string& text, unsigned int fontSize, const DF2D::Core::Vector2F& scale);
+
+	/** @brief Re-fires the configured burst on every emitter at once. */
+	void BurstAll();
 
 
 public:

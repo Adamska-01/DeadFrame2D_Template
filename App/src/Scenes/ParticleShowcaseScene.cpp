@@ -1,4 +1,4 @@
-#include <Engine/ECS/System/Scene/SceneManager.h>
+#include "Constants/Paths/AppPaths.h"
 #include "Scenes/ExampleScene.h"
 #include "Scenes/ParticleShowcaseScene.h"
 #include <array>
@@ -7,13 +7,19 @@
 #include <Core/Context/Systems/Rendering/Renderer.h>
 #include <Core/Math/Vector2.h>
 #include <Data/Components/Particles/ParticlePresets.h>
+#include <Data/Components/UI/Layout/UIAnchor.h>
 #include <Engine/Blueprints/UI/ButtonBlueprint.h>
+#include <Engine/Blueprints/UI/TextBlueprint.h>
+#include <Engine/ECS/Component/Input/PlayerInput.h>
 #include <Engine/ECS/Component/Particles/ParticleEmitter.h>
 #include <Engine/ECS/Component/Rendering/Camera/Camera.h>
 #include <Engine/ECS/Component/Transform.h>
-#include <Engine/ECS/Component/UI/Button.h>
 #include <Engine/ECS/Component/UI/Canvas.h>
-#include <Engine/ECS/Component/UI/TextMesh.h>
+#include <Engine/ECS/Component/UI/UINavigator.h>
+#include <Engine/ECS/System/Scene/SceneManager.h>
+#include <string>
+#include <utility>
+#include <vector>
 
 
 using namespace DF2D::Core;
@@ -58,65 +64,33 @@ namespace
 }
 
 
-ObjectHandle<ButtonBlueprint> ParticleShowcaseScene::CreateButton(const std::string& text, const std::function<void()>& onPressedHandler, const std::function<void()>& onEnterHandler)
+void ParticleShowcaseScene::BurstAll()
 {
-	ButtonBlueprintModel buttonConfiguration =
+	for (auto& emitter : emitters)
 	{
-		ButtonComponentModel
-		{
-			.buttonSize = Vector2F{ 220.0f, 70.0f }
-		},
-		TextMeshComponentModel
-		{
-			.text = text,
-			.textColor = CommonColors::YELLOW,
-			.fontSize = 90,
-			.textObjectInitialScale = Vector2F(0.3f, 0.22f),
-			.isCentered = true
-		}
-	};
+		if (!emitter)
+			continue;
 
-	auto buttonObj = GameObject::Instantiate<ButtonBlueprint>(buttonConfiguration);
-
-	auto button = buttonObj->GetComponent<Button>();
-	button->AddPressedCallback(button, onPressedHandler);
-	button->AddEnterCallback(button, onEnterHandler);
-
-	return buttonObj;
-}
-
-ObjectHandle<GameObject> ParticleShowcaseScene::CreateText(const std::string& text, unsigned int fontSize, const Vector2F& scale)
-{
-	auto textMeshObject = GameObject::Instantiate<GameObject>();
-
-	textMeshObject->AddComponent<TextMesh>(TextMeshComponentModel
-		{
-			.text = text,
-			.textColor = CommonColors::ORANGE,
-			.fontSize = fontSize,
-			.textObjectInitialScale = scale,
-			.isCentered = true
-		});
-
-	return textMeshObject;
+		emitter->Burst(emitter->GetProperties().burstCount);
+	}
 }
 
 void ParticleShowcaseScene::Enter()
 {
 	auto renderTargetSize = SceneManager::GetCoreContext().renderer->GetResolutionTarget();
 
-	// Camera (without nothing will render!)
+	// Camera (without one, nothing will render!)
 	auto cameraObj = GameObject::Instantiate<GameObject>();
 	cameraObj->AddComponent<Camera>();
 
 	// Canvas
 	auto canvasObject = GameObject::Instantiate<GameObject>();
-	canvasObject->AddComponent<Canvas>();
+	auto canvas = canvasObject->AddComponent<Canvas>();
+	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::THEME_STYLESHEET));
+	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::EXAMPLE_STYLESHEET));
 
-	// Title
-	auto title = CreateText("Particle Emitter Showcase", 100, Vector2F(0.35f, 0.35f));
+	auto title = GameObject::Instantiate<TextBlueprint>("Particle Emitter Showcase", 40.0f, Vector2F(0.5f, 0.1f), 640.0f);
 	title->SetParent(canvasObject);
-	title->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.5f, renderTargetSize.y * 0.1f });
 
 	// One emitter per built-in preset, laid out left to right.
 	const std::array<std::pair<std::string, ParticleEmitterProperties>, 5> presets =
@@ -133,8 +107,6 @@ void ParticleShowcaseScene::Enter()
 		}
 	};
 
-	std::vector<ComponentHandle<ParticleEmitter>> emitters;
-
 	// The world camera is centred on its transform (screen = world + resolution * 0.5),
 	// while the canvas is screen-space, so emitter positions need the offset subtracted.
 	auto cameraOrigin = Vector2F(static_cast<float>(renderTargetSize.x), static_cast<float>(renderTargetSize.y)) * 0.5f;
@@ -150,28 +122,25 @@ void ParticleShowcaseScene::Enter()
 		emitterObj->GetTransform()->SetWorldPosition({ screenX - cameraOrigin.x, screenY - cameraOrigin.y });
 		emitters.push_back(emitterObj->AddComponent<ParticleEmitter>(properties));
 
-		auto label = CreateText(name, 70, Vector2F(0.22f, 0.22f));
+		auto label = GameObject::Instantiate<TextBlueprint>(name, 28.0f, Vector2F(0.1f + static_cast<float>(i) * 0.2f, 0.78f), 220.0f);
 		label->SetParent(canvasObject);
-		label->GetTransform()->SetWorldPosition({ screenX, renderTargetSize.y * 0.75f });
 	}
 
-	// Sparks and Explosion are one-shot bursts; let the player fire them again on demand.
-	auto replayButton = CreateButton("Replay Bursts", [emitters]()
-		{
-			for (const auto& emitter : emitters)
-			{
-				emitter->Play();
-			}
-		},
-		[]() {});
+	auto burstButtonObj = GameObject::Instantiate<ButtonBlueprint>("Burst", UIAnchor::BOTTOM_CENTER, Vector2F(-110.0f, -40.0f));
+	burstButtonObj->SetParent(canvasObject);
 
-	replayButton->SetParent(canvasObject);
-	replayButton->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.35f, renderTargetSize.y * 0.9f });
+	auto burstButton = burstButtonObj->GetButton();
+	burstButton->OnClick.AddHandle(burstButton, [this]() { BurstAll(); });
 
-	auto backButton = CreateButton("Back", []() { SceneManager::LoadScene<ExampleScene>(); }, []() {});
-	backButton->SetParent(canvasObject);
-	backButton->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.65f, renderTargetSize.y * 0.9f });
+	auto backButtonObj = GameObject::Instantiate<ButtonBlueprint>("Back", UIAnchor::BOTTOM_CENTER, Vector2F(110.0f, -40.0f));
+	backButtonObj->SetParent(canvasObject);
 
-	replayButton->GetComponent<Button>()->SetNavigableRightElement(backButton->GetComponent<Button>());
-	backButton->GetComponent<Button>()->SetNavigableLeftElement(replayButton->GetComponent<Button>());
+	auto backButton = backButtonObj->GetButton();
+	backButton->OnClick.AddHandle(backButton, []() { SceneManager::LoadScene<ExampleScene>(); });
+
+	// A controller needs a navigator to reach the UI at all; the keyboard already gets there on its own.
+	canvasObject->AddComponent<PlayerInput>("Player1");
+
+	auto navigator = canvasObject->AddComponent<UINavigator>();
+	navigator->SetFirstSelected(burstButton);
 }
