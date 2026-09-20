@@ -1,18 +1,27 @@
-#include "Blueprints/ExampleBlueprint.h"
+#include "Constants/Paths/AppPaths.h"
+#include "Data/PlayerSettingsIO.h"
+#include "Scenes/BlueprintShowcaseScene.h"
 #include "Scenes/ExampleScene.h"
 #include "Scenes/ParticleShowcaseScene.h"
+#include "Scenes/SettingsScene.h"
 #include <Constants/CommonColors.h>
-#include <Core/Context/Systems/Rendering/Renderer.h>
+#include <Constants/Paths/ResourcePaths.h>
+#include <Core/Context/Systems/Graphics/TextureManager.h>
 #include <Core/Math/Vector2.h>
 #include <Core/Services/Events/EventManager.h>
-#include <Engine/Blueprints/UI/ButtonBlueprint.h>
+#include <Data/Components/UI/Layout/UIAnchor.h>
+#include <Engine/Blueprints/UI/TextBlueprint.h>
+#include <Engine/ECS/Component/Input/PlayerInput.h>
 #include <Engine/ECS/Component/Rendering/Camera/Camera.h>
-#include <Engine/ECS/Component/Transform.h>
 #include <Engine/ECS/Component/UI/Button.h>
 #include <Engine/ECS/Component/UI/Canvas.h>
-#include <Engine/ECS/Component/UI/Layout/VerticalLayoutGroup.h>
-#include <Engine/ECS/Component/UI/TextMesh.h>
+#include <Engine/ECS/Component/UI/Image.h>
+#include <Engine/ECS/Component/UI/Layout/GridLayoutGroup.h>
+#include <Engine/ECS/Component/UI/RectTransform.h>
+#include <Engine/ECS/Component/UI/Text.h>
+#include <Engine/ECS/Component/UI/UINavigator.h>
 #include <Engine/ECS/System/Scene/SceneManager.h>
+#include <string>
 
 
 using namespace DF2D::Core;
@@ -21,96 +30,106 @@ using namespace DF2D::Data;
 using namespace DF2D::Constants;
 
 
-ObjectHandle<ButtonBlueprint> ExampleScene::CreateButton(const std::string& text, const std::function<void()>& onPressedHandler, const std::function<void()>& onEnterHandler)
+ObjectHandle<GameObject> ExampleScene::CreateMenuButton(const ObjectHandle<GameObject>& parent, const std::string& text)
 {
-	ButtonBlueprintModel buttonConfiguration =
-	{
-		ButtonComponentModel
-		{
-			.buttonSize = Vector2F{ 275.0f, 80.0f }
-		},
-		TextMeshComponentModel
-		{
-			.text = text,
-			.textColor = CommonColors::YELLOW,
-			.fontSize = 100,
-			.textObjectInitialScale = Vector2F(0.35f, 0.25f),
-			.isCentered = true
-		}
-	};
+	auto buttonObject = GameObject::Instantiate<GameObject>();
+	buttonObject->SetParent(parent);
+	buttonObject->AddComponent<RectTransform>()->SetSizeDelta({ 320.0f, 56.0f });
+	buttonObject->AddComponent<Button>()->SetText(text);
 
-	auto buttonObj = GameObject::Instantiate<ButtonBlueprint>(buttonConfiguration);
-
-	// Handles registered with the button's own handle expire automatically when the button is destroyed.
-	auto button = buttonObj->GetComponent<Button>();
-	button->AddPressedCallback(button, onPressedHandler);
-	button->AddEnterCallback(button, onEnterHandler);
-
-	return buttonObj;
-}
-
-ObjectHandle<GameObject> ExampleScene::CreateText(const std::string& text)
-{
-	auto textMeshObject = GameObject::Instantiate<GameObject>();
-
-	textMeshObject->AddComponent<TextMesh>(TextMeshComponentModel
-		{
-			.text = text,
-			.textColor = CommonColors::ORANGE,
-			.fontSize = 100,
-			.textObjectInitialScale = Vector2F(0.4f, 0.4f),
-			.isCentered = true
-		});
-
-	return textMeshObject;
+	return buttonObject;
 }
 
 void ExampleScene::Enter()
 {
-	auto renderTargetSize = SceneManager::GetCoreContext().renderer->GetResolutionTarget();
+	PlayerSettingsIO::Apply(SceneManager::GetCoreContext(), PlayerSettingsIO::Load());
 
-	// Camera (without nothing will render!)
+	// Camera (without one, nothing will render!)
 	auto cameraObj = GameObject::Instantiate<GameObject>();
 	cameraObj->AddComponent<Camera>();
 
-	// Canvas
+	// Canvas: the root of the UI tree.
 	auto canvasObject = GameObject::Instantiate<GameObject>();
-	canvasObject->AddComponent<Canvas>();
+	auto canvas = canvasObject->AddComponent<Canvas>();
+	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::THEME_STYLESHEET));
+	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::EXAMPLE_STYLESHEET));
 
-	// Text
-	auto title = CreateText("Example Scene");
-	title->SetParent(canvasObject);
-	title->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.5f, renderTargetSize.y * 0.1f });
+	// Size the title from the texture's aspect ratio to avoid stretching if the source image changes.
+	const auto& TITLE_SPRITE_PATH = Paths::Files::SPLASH_SCREEN;
+	constexpr float TITLE_WIDTH = 480.0f;
+	constexpr float TITLE_TOP_OFFSET = 20.0f;
 
-	auto layoutTitle = CreateText("UI Example\n ");
+	auto* textureManager = SceneManager::GetCoreContext().textureManager;
+	auto titleTextureSize = textureManager->GetTextureSize(textureManager->LoadTexture(TITLE_SPRITE_PATH));
 
-	auto gameObjectTitle = CreateText("GameObject Example\n ");
-	gameObjectTitle->SetParent(canvasObject);
-	gameObjectTitle->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.7f, renderTargetSize.y * 0.4f });
+	// Falls back to 16:9 if the texture failed to load, so a missing file shrinks the title to nothing
+	// rather than dividing by zero.
+	auto titleHeight = titleTextureSize.x > 0
+		? TITLE_WIDTH * static_cast<float>(titleTextureSize.y) / static_cast<float>(titleTextureSize.x)
+		: TITLE_WIDTH * (9.0f / 16.0f);
 
-	// Buttons
-	auto continueButton = CreateButton("Click Me!", []() {}, []() {});
-	auto particlesButton = CreateButton("Particles", []() { SceneManager::LoadScene<ParticleShowcaseScene>(); }, []() {});
-	auto quitButton = CreateButton("Quit", []() { SceneManager::GetServiceContext().eventManager->RequestQuit(); }, []() {});
+	auto titleObject = GameObject::Instantiate<GameObject>();
+	titleObject->SetParent(canvasObject);
 
-	// Navigation
-	continueButton->GetComponent<Button>()->SetNavigableDownElement(particlesButton->GetComponent<Button>());
-	particlesButton->GetComponent<Button>()->SetNavigableUpElement(continueButton->GetComponent<Button>());
-	particlesButton->GetComponent<Button>()->SetNavigableDownElement(quitButton->GetComponent<Button>());
-	quitButton->GetComponent<Button>()->SetNavigableUpElement(particlesButton->GetComponent<Button>());
+	auto titleRect = titleObject->AddComponent<RectTransform>();
+	titleRect->SetAnchorPreset(UIAnchor::TOP_CENTER);
+	titleRect->SetAnchoredPosition(Vector2F(0.0f, TITLE_TOP_OFFSET));
+	titleRect->SetSizeDelta(Vector2F(TITLE_WIDTH, titleHeight));
 
-	// Layout
-	auto layout = GameObject::Instantiate<GameObject>();
-	layout->AddComponent<VerticalLayoutGroup>(20.0f, LayoutPadding());
-	layout->GetTransform()->SetWorldPosition({ renderTargetSize.x * 0.3f, renderTargetSize.y * 0.5f });
+	titleObject->AddComponent<Image>()->SetSprite(TITLE_SPRITE_PATH);
 
-	layoutTitle->SetParent(layout);
-	continueButton->SetParent(layout);
-	particlesButton->SetParent(layout);
-	quitButton->SetParent(layout);
+	auto subtitle = GameObject::Instantiate<TextBlueprint>(
+		"Pick a scene to see what the engine can do.",
+		20.0f,
+		CommonColors::WHITE,
+		UIAnchor::TOP_CENTER,
+		Vector2F(0.0f, TITLE_TOP_OFFSET + titleHeight + 16.0f),
+		Vector2F(640.0f, 32.0f));
+	subtitle->SetParent(canvasObject);
 
-	layout->SetParent(canvasObject);
+	// The menu uses a 2-column grid of buttons.
+	// The container is sized to fit exactly two buttons plus their spacing.
+	const auto MENU_BUTTON_SIZE = Vector2F(320.0f, 56.0f);
+	constexpr auto MENU_SPACING = 16.0f;
+	constexpr auto MENU_COLUMNS = 2;
+	constexpr auto MENU_ROWS = 2;
+	constexpr auto WRAP_SLACK = 2.0f;
 
-	// Blueprint
-	auto blueprintExample = GameObject::Instantiate<ExampleBlueprint>(Vector2F(renderTargetSize.x * 0.2f, renderTargetSize.y * 0.05f));
+	auto menuObject = GameObject::Instantiate<GameObject>();
+	menuObject->SetParent(canvasObject);
+
+	auto menuRect = menuObject->AddComponent<RectTransform>();
+	menuRect->SetAnchorPreset(UIAnchor::CENTER);
+	menuRect->SetAnchoredPosition(Vector2F(0.0f, 20.0f));
+	menuRect->SetSizeDelta(Vector2F(
+		MENU_BUTTON_SIZE.x * MENU_COLUMNS + MENU_SPACING * (MENU_COLUMNS - 1) + WRAP_SLACK,
+		MENU_BUTTON_SIZE.y * MENU_ROWS + MENU_SPACING * (MENU_ROWS - 1)));
+
+	menuObject->AddComponent<GridLayoutGroup>()->SetSpacing(MENU_SPACING);
+
+	auto particlesButton = CreateMenuButton(menuObject, "Particles");
+	particlesButton->GetComponent<Button>()->OnClick.AddHandle(
+		particlesButton->GetComponent<Button>(),
+		[]() { SceneManager::LoadScene<ParticleShowcaseScene>(); });
+
+	auto blueprintsButton = CreateMenuButton(menuObject, "Blueprints");
+	blueprintsButton->GetComponent<Button>()->OnClick.AddHandle(
+		blueprintsButton->GetComponent<Button>(),
+		[]() { SceneManager::LoadScene<BlueprintShowcaseScene>(); });
+
+	auto settingsButton = CreateMenuButton(menuObject, "Settings");
+	settingsButton->GetComponent<Button>()->OnClick.AddHandle(
+		settingsButton->GetComponent<Button>(),
+		[]() { SceneManager::LoadScene<SettingsScene>(); });
+
+	auto quitButton = CreateMenuButton(menuObject, "Quit");
+	quitButton->GetComponent<Button>()->OnClick.AddHandle(
+		quitButton->GetComponent<Button>(),
+		[]() { SceneManager::GetServiceContext().eventManager->RequestQuit(); });
+
+	// Add input and navigation so the UI can be controlled with a keyboard or controller.
+	canvasObject->AddComponent<PlayerInput>("Player1");
+
+	auto navigator = canvasObject->AddComponent<UINavigator>();
+	navigator->SetFirstSelected(particlesButton->GetComponent<Button>());
 }
