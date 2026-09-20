@@ -162,10 +162,9 @@ button.tab-button.tab-active:focus
 /* --- Sliders (volume) ------------------------------------------------------------------------------- */
 
 /*
-	The visible slider is two tick-pattern textures, not this widget (see CreateVolumeSlider): an
-	always-visible "unfilled" one and a "filled" one clipped by `.tick-clip`'s width. The real
-	<input type="range"> still handles drag/keyboard input, but every part of its own rendering
-	(track, progress, handle) is made transparent here so it draws nothing over the tick layers.
+	Makes the range input invisible (no track, no progress bar, no handle) so it can sit on top of a
+	custom-drawn slider without covering it up. It still works normally for dragging/keyboard input,
+	it just doesn't draw anything. Applies to any <input type="range">.
 */
 input.range,
 input.range slidertrack,
@@ -174,12 +173,6 @@ input.range sliderbar
 {
 	background-color: transparent;
 	border-width: 0dp;
-}
-
-/* Clips the "filled" tick texture to the current value's share of the width -- see the note above. */
-.tick-clip
-{
-	overflow: hidden;
 }
 
 /* Engine defaults paint the handle orange on :hover/:active/:focus, outranking the plain rule above
