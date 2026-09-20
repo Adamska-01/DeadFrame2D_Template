@@ -1,0 +1,380 @@
+/*
+	Settings scene theme -- NieR: Automata's system menu, translated to a dark palette (the reference
+	itself is a light cream/paper theme; kept dark here to stay consistent with the rest of the game).
+
+	The whole point of that reference is restraint: flat fills, hairline borders, hard corners, no
+	glow, no bounce. So this file avoids everything the previous "go crazy" theme reached for --
+	gradients, border-radius, spring-y hover transforms -- in favour of one selection language used
+	everywhere: unselected is a thin outline, selected/active is a solid light-on-dark fill, focus is
+	a brighter hairline. Buttons still change look on :hover, but only by brightening a border, never
+	by moving -- a widget that visibly relocates under the pointer is the exact "moves too much"
+	complaint this theme replaces.
+
+	`box-shadow` and gradient decorators are still off the table on this render backend; see
+	RmlRenderInterface (geometry/texture/scissor/transform only, no offscreen layers) for why.
+*/
+
+body
+{
+	background-color: #0a0a0cff;
+}
+
+/*
+	RectTransform's sizeDelta is the box a component was allocated in the layout -- the same meaning
+	`box-sizing: border-box` gives `width`/`height`. Left at RCSS's default `content-box`, an
+	element's padding and border get added ON TOP of that allocation instead of eating into it: a
+	36dp-tall row whose input field carries the engine's default 6dp/2dp padding/border rendered at
+	52dp, 16dp taller than the row that contained it, and the overflow spilled into (and visibly cut
+	through) whatever came next in the page's vertical flow.
+*/
+button,
+input,
+select,
+textarea
+{
+	box-sizing: border-box;
+}
+
+
+/* --- Panel --------------------------------------------------------------------------------------- */
+
+.panel
+{
+	background-color: #17171bff;
+	border: 2dp #56565eff;
+}
+
+/* A one-shot entrance: a quick fade/slide in, not a spring. */
+.panel-enter
+{
+	animation: 0.35s ease-out panel-enter;
+}
+
+@keyframes panel-enter
+{
+	from
+	{
+		opacity: 0;
+		transform: translateY(-12dp);
+	}
+	to
+	{
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+
+/* --- Title ----------------------------------------------------------------------------------------- */
+
+.title
+{
+	text-transform: uppercase;
+	letter-spacing: 5dp;
+}
+
+
+/* --- Rows / row labels -------------------------------------------------------------------------------- */
+
+.row-label
+{
+	color: #b8b8c0ff;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 2dp;
+}
+
+/*
+	A hairline under every row doubles as the only spacing cue this theme needs between controls --
+	SettingsScene sets the page's own row-to-row layout spacing to zero for exactly this reason, so
+	this padding is the *only* thing setting rows apart, not one of two.
+
+	Equal top/bottom padding is what actually centers a row's control between its two hairlines: the
+	one above (the previous row's own border-bottom, or the panel edge for the first row) and the one
+	below (this row's own). Uneven padding, or spacing on top of padding, put the two hairlines
+	different distances from the control no matter how well the control was centered within the row
+	itself -- which is exactly what still looked off after only adding `align-items: center` for the
+	control's OWN cross-axis position: that fixes the control's position inside the row, not the
+	row's position between its neighbours.
+
+	`align-items: center` still matters too: a row's control is shorter than the row itself (a
+	slider's tick bed is the full ROW_HEIGHT, but a checkbox is fixed at 24dp), and flex's default
+	cross-axis alignment top-aligns a child with an explicit size instead of centering it.
+*/
+.row
+{
+	align-items: center;
+	border-bottom: 1dp #26262aff;
+	padding-top: 12dp;
+	padding-bottom: 12dp;
+}
+
+
+/* --- Buttons ------------------------------------------------------------------------------------------ */
+
+button
+{
+	display: block;
+	background-color: #1c1c20ff;
+	border: 1dp #4a4a52ff;
+	color: #e6e6eaff;
+	font-size: 18dp;
+	text-align: center;
+	text-transform: uppercase;
+	letter-spacing: 2dp;
+	padding: 10dp 18dp;
+	cursor: pointer;
+	transition: border-color 0.08s linear, background-color 0.08s linear, color 0.08s linear;
+}
+
+button:hover
+{
+	border-color: #ffffffff;
+}
+
+button:active
+{
+	background-color: #e6e6eaff;
+	color: #101012ff;
+}
+
+button:focus
+{
+	border-color: #ffffffff;
+	border-width: 2dp;
+}
+
+button.disabled
+{
+	color: #55555aff;
+	border-color: #2a2a2eff;
+}
+
+/* The Save button used to be a permanently bright, animated fill -- which made it look "selected" at
+   all times regardless of actual focus, and is exactly why it read as stuck highlighted the moment a
+   tab was picked with the mouse. It is a plain button now; bold weight is the only thing marking it
+   as the primary action, and it only lights up on the same :hover/:focus terms as every other button. */
+button.cta
+{
+	font-weight: bold;
+}
+
+
+/* --- Page notes ------------------------------------------------------------------------------------ */
+
+.settings-note
+{
+	padding-top: 16dp;
+}
+
+
+/* --- Sidebar tabs -------------------------------------------------------------------------------------- */
+
+button.tab-button
+{
+	text-align: left;
+	padding: 10dp 16dp;
+	font-size: 16dp;
+	background-color: transparent;
+	border: 1dp transparent;
+	border-bottom: 1dp #26262aff;
+}
+
+button.tab-button:hover
+{
+	border-bottom-color: #7a7a82ff;
+}
+
+/* Overrides the plain `button:focus` rule explicitly: same selector weight, declared later would
+   normally win regardless of order, but relying on source order there previously meant this rule
+   (also declared later, but as a *different* selector) still had to be listed here to actually apply
+   -- `.tab-button`'s own border was clobbering the focus ring, so keyboard/gamepad navigation looked
+   dead even though focus was moving correctly. */
+button.tab-button:focus
+{
+	border-color: #ffffffff;
+	border-bottom-color: #ffffffff;
+	border-width: 1dp;
+}
+
+/* The selected category: filled solid so it reads as "current page", not just "hovered". */
+button.tab-button.tab-active
+{
+	background-color: #e6e6eaff;
+	border-color: #e6e6eaff;
+	color: #101012ff;
+}
+
+button.tab-button.tab-active:hover
+{
+	border-color: #ffffffff;
+}
+
+button.tab-button.tab-active:focus
+{
+	border-color: #101012ff;
+	border-width: 2dp;
+}
+
+
+/* --- Sliders (volume) ------------------------------------------------------------------------------- */
+
+/*
+	The entire visible slider is two tick-pattern textures (see SettingsScene::GenerateVolumeTickTextures
+	and CreateVolumeSlider) -- an "unfilled" one always fully visible, and a "filled" one sat inside a
+	`.tick-clip` container whose width is the only thing CreateVolumeSlider ever changes, revealing more
+	or less of it. There is no separate handle: the real <input type="range"> underneath still supplies
+	dragging and keyboard/gamepad input exactly as before, but every one of its own parts (track,
+	progress, handle) is made fully transparent here, so nothing of its own is ever drawn over the two
+	tick layers. Interaction tier (resting/focused/editing) is baked into the tint CreateVolumeSlider's
+	own refresh closure applies to those two images, not expressed as an RCSS pseudo-class here, since
+	there is no longer a single element for one to select -- see CreateVolumeSlider for the
+	LEFT/RIGHT-must-be-entered-first gating that drives it.
+*/
+input.range,
+input.range slidertrack,
+input.range sliderprogress,
+input.range sliderbar
+{
+	background-color: transparent;
+	border-width: 0dp;
+}
+
+/* Clips the "filled" tick texture to the current value's share of the width -- see the note above. */
+.tick-clip
+{
+	overflow: hidden;
+}
+
+/*
+	The engine defaults (DeadFrame2D.rcss) paint the handle orange on :hover/:active, and again on
+	:focus of the input itself -- a pseudo-class selector outranks the plain one above regardless of
+	which stylesheet loaded second, so without this the "invisible" handle still flashed orange
+	under the cursor or while being dragged, right through the tick row it's supposed to leave alone.
+*/
+input.range sliderbar:hover,
+input.range sliderbar:active,
+input.range:focus sliderbar
+{
+	background-color: transparent;
+}
+
+input.range
+{
+	height: 40dp;
+	padding: 0dp;
+}
+
+input.range sliderarrowdec,
+input.range sliderarrowinc
+{
+	display: none;
+}
+
+
+/* --- Toggle (checkbox, fullscreen) ------------------------------------------------------------------- */
+
+input.checkbox
+{
+	width: 22dp;
+	height: 22dp;
+	padding: 0dp;
+	background-color: transparent;
+	border: 1dp #4a4a52ff;
+	transition: border-color 0.08s linear, background-color 0.08s linear;
+}
+
+input.checkbox:hover
+{
+	border-color: #ffffffff;
+}
+
+input.checkbox:checked
+{
+	background-color: #e6e6eaff;
+	border-color: #e6e6eaff;
+}
+
+input.checkbox:focus
+{
+	border-color: #ffffffff;
+	border-width: 2dp;
+}
+
+
+/* --- Dropdown (resolution) -------------------------------------------------------------------------- */
+
+select
+{
+	width: auto;
+	background-color: #1c1c20ff;
+	border: 1dp #4a4a52ff;
+	transition: border-color 0.08s linear;
+}
+
+select:hover
+{
+	border-color: #ffffffff;
+}
+
+select:focus
+{
+	border-color: #ffffffff;
+	border-width: 2dp;
+}
+
+select selectarrow
+{
+	background-color: #7a7a82ff;
+}
+
+select:hover selectarrow
+{
+	background-color: #ffffffff;
+}
+
+select selectbox
+{
+	background-color: #17171bff;
+	border: 1dp #4a4a52ff;
+	margin-top: 2dp;
+}
+
+select selectbox option
+{
+	border-bottom: 1dp #26262aff;
+}
+
+select selectbox option:checked
+{
+	background-color: #3a3a40ff;
+}
+
+select selectbox option:hover
+{
+	background-color: #e6e6eaff;
+	color: #101012ff;
+}
+
+
+/* --- Input field (player name) ------------------------------------------------------------------------ */
+
+input,
+textarea
+{
+	background-color: #1c1c20ff;
+	border: 1dp #4a4a52ff;
+	transition: border-color 0.08s linear;
+}
+
+input:hover,
+textarea:hover
+{
+	border-color: #7a7a82ff;
+}
+
+input:focus,
+textarea:focus
+{
+	border-color: #ffffffff;
+}
