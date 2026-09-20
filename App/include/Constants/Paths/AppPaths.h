@@ -15,5 +15,11 @@ namespace Constants::Paths
 	namespace Files
 	{
 		inline constexpr std::string_view PLAYER_SETTINGS = "App/Saved/Settings.json";
+
+		inline constexpr std::string_view THEME_STYLESHEET = "App/Assets/UI/theme.rcss";
+
+		inline constexpr std::string_view EXAMPLE_STYLESHEET = "App/Assets/UI/example.rcss";
+
+		inline constexpr std::string_view SETTINGS_STYLESHEET = "App/Assets/UI/settings.rcss";
 	}
 }
