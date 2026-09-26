@@ -72,11 +72,6 @@ private:
 
 	DF2D::Engine::ComponentHandle<DF2D::Engine::Text> statusText;
 
-	DF2D::Engine::ComponentHandle<DF2D::Engine::UINavigator> navigatorHandle;
-
-	/** @brief The volume sliders, kept so Cancel can back any of them out of editing mode. */
-	std::vector<DF2D::Engine::ObjectHandle<DF2D::Engine::SliderBlueprint>> volumeSliders;
-
 	std::string tickUnfilledTexturePath;
 
 	std::string tickFilledTexturePath;
@@ -131,8 +126,8 @@ private:
 	void GenerateVolumeTickTextures();
 
 	/**
-	 * @brief Spawns a SliderBlueprint into `row`, tracks it in `volumeSliders`, and returns its
-	 * underlying Slider for the caller's own OnValueChanged binding.
+	 * @brief Spawns a SliderBlueprint into `row` and returns its underlying Slider for the caller's
+	 * own OnValueChanged binding.
 	 */
 	DF2D::Engine::ComponentHandle<DF2D::Engine::Slider> CreateVolumeSlider(
 		const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& row,

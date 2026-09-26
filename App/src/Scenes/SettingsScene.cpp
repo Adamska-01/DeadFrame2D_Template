@@ -427,11 +427,8 @@ ComponentHandle<Slider> SettingsScene::CreateVolumeSlider(const ObjectHandle<Gam
 		tickUnfilledTexturePath,
 		tickFilledTexturePath,
 		0.0f, 100.0f,
-		initialPercent,
-		navigatorHandle);
+		initialPercent);
 	blueprint->SetParent(row);
-
-	volumeSliders.push_back(blueprint);
 
 	return blueprint->GetSlider();
 }
@@ -542,18 +539,6 @@ void SettingsScene::Enter()
 
 	auto navigator = canvasObject->AddComponent<UINavigator>();
 	navigator->SetFirstSelected(tabButtons[static_cast<size_t>(Tab::LANGUAGE)]);
-	navigatorHandle = navigator;
-
-	// ExitEditing is a no-op unless that particular slider is the one currently editing, so this can
-	// just ask all of them rather than tracking which one.
-	navigator->OnCancel.AddHandle(navigator, [this]()
-	{
-		for (const auto& slider : volumeSliders)
-		{
-			if (slider)
-				slider->ExitEditing();
-		}
-	});
 }
 
 void SettingsScene::Update(float deltaTime)
