@@ -29,7 +29,7 @@ button
 	letter-spacing: 2dp;
 	padding: 10dp 18dp;
 	cursor: pointer;
-	transition: border-color 0.08s linear, background-color 0.08s linear, color 0.08s linear;
+	transition: border-color background-color color 0.08s linear-in-out;
 }
 
 button:hover
