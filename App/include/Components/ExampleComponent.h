@@ -28,9 +28,12 @@ private:
 
 	float rotationSpeed;
 
+	/** @brief Where in its swing the object starts, so several of them do not move as one. */
+	float phase;
+
 
 public:
-	ExampleComponent(float amplitude, float frequency, float rotationSpeed);
+	ExampleComponent(float amplitude, float frequency, float rotationSpeed, float phase = 0.0f);
 
 	virtual ~ExampleComponent() override = default;
 
@@ -42,4 +45,23 @@ public:
 	virtual void Update(float deltaTime) override;
 
 	virtual void Draw() override;
+
+
+	/** @brief How far the object swings to either side of where it started, in pixels. */
+	void SetAmplitude(float value);
+
+	/** @brief How many swings it makes per second. */
+	void SetFrequency(float value);
+
+	/** @brief Degrees per second, signed: a negative value spins the other way. */
+	void SetRotationSpeed(float value);
+
+	/** @brief Moves the point the object swings around, for a caller that re-arranges the scene. */
+	void SetHomePosition(const DF2D::Core::Vector2F& value);
+
+	float GetAmplitude() const;
+
+	float GetFrequency() const;
+
+	float GetRotationSpeed() const;
 };

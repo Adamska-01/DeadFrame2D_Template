@@ -10,10 +10,16 @@ using namespace DF2D::Engine;
 using namespace DF2D::Constants;
 
 
-ExampleBlueprint::ExampleBlueprint(Vector2F startPos)
+ExampleBlueprint::ExampleBlueprint(Vector2F startPos, float phase)
 {
 	transform->SetWorldPosition(startPos);
 
 	AddComponent<SpriteRenderer>(Paths::Files::WINDOW_ICON);
-	AddComponent<ExampleComponent>(100.0f, 2.0f, 90.0f);
+
+	motion = AddComponent<ExampleComponent>(100.0f, 2.0f, 90.0f, phase);
+}
+
+ComponentHandle<ExampleComponent> ExampleBlueprint::GetMotion() const
+{
+	return motion;
 }
