@@ -68,12 +68,6 @@
 	color: #c8c8d0ff;
 }
 
-/* Secondary text used for control values. */
-.row-value
-{
-	color: #9a9aa4ff;
-}
-
 
 /* --- Buttons ------------------------------------------------------------------------------------------ */
 

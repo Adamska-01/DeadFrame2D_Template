@@ -145,31 +145,12 @@ void BlueprintShowcaseScene::CreateSliderRow(
 		initialValue);
 	sliderObject->SetParent(row);
 
-	// Keep the value in its own column so it stays aligned and does not overlap the slider.
-	auto valueObject = GameObject::Instantiate<GameObject>();
-	valueObject->SetParent(row);
-
-	auto valueRect = valueObject->AddComponent<RectTransform>();
-	valueRect->SetSizeDelta({ VALUE_WIDTH, ROW_HEIGHT * 0.6f });
-	valueRect->AddClass("row-value");
-
-	auto valueText = valueObject->AddComponent<Text>();
-	valueText->SetFontSize(15.0f);
-	valueText->SetAlignment(TextAlignment::RIGHT);
-	valueText->SetWordWrap(false);
+	sliderObject->SetValueSuffix(suffix);
 
 	auto slider = sliderObject->GetSlider();
-
-	slider->OnValueChanged.AddHandle(slider, [valueText, suffix](float value)
-	{
-		valueText->SetText(std::to_string(static_cast<int>(std::lround(value))) + suffix);
-	});
-
 	slider->OnValueChanged.AddHandle(slider, apply);
 
-	// Apply the initial value to keep the scene state and display in sync.
-	valueText->SetText(std::to_string(static_cast<int>(std::lround(initialValue))) + suffix);
-
+	// Apply the initial value to keep the scene state in sync with the control.
 	apply(initialValue);
 }
 
