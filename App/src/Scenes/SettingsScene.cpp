@@ -432,7 +432,6 @@ ComponentHandle<Slider> SettingsScene::CreateVolumeSlider(const ObjectHandle<Gam
 
 	// The tick artwork already shows the current value, so the handle and value label are unnecessary.
 	blueprint->SetHandleVisible(false);
-	blueprint->SetValueLabelVisible(false);
 
 	return blueprint->GetSlider();
 }

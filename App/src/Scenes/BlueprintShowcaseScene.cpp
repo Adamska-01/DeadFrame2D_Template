@@ -2,6 +2,7 @@
 #include "Constants/Paths/AppPaths.h"
 #include "Scenes/BlueprintShowcaseScene.h"
 #include "Scenes/ExampleScene.h"
+#include <cmath>
 #include <Core/Math/Vector2.h>
 #include <Data/Components/UI/Layout/UIAnchor.h>
 #include <Engine/Blueprints/UI/ButtonBlueprint.h>
@@ -20,6 +21,7 @@
 #include <Engine/ECS/Component/UI/Toggle.h>
 #include <Engine/ECS/Component/UI/UINavigator.h>
 #include <Engine/ECS/System/Scene/SceneManager.h>
+#include <string>
 
 
 using namespace DF2D::Core;
@@ -39,7 +41,15 @@ namespace
 	constexpr float LABEL_WIDTH = 150.0f;
 
 	constexpr float CONTENT_WIDTH = PANEL_WIDTH - PANEL_PADDING * 2.0f;
-	constexpr float CONTROL_WIDTH = CONTENT_WIDTH - LABEL_WIDTH - 16.0f;
+	constexpr float ROW_GAP = 16.0f;
+
+	/** @brief The column the numbers live in, wide enough for the longest of them. */
+	constexpr float VALUE_WIDTH = 56.0f;
+
+	constexpr float CONTROL_WIDTH = CONTENT_WIDTH - LABEL_WIDTH - ROW_GAP;
+
+	/** @brief What is left of the row once the label, the number and the gaps have taken theirs. */
+	constexpr float SLIDER_WIDTH = CONTENT_WIDTH - LABEL_WIDTH - VALUE_WIDTH - ROW_GAP * 2.0f;
 
 	/** @brief Five rows and a heading, plus the gaps between them and the panel's own padding. */
 	constexpr float PANEL_HEIGHT = PANEL_PADDING * 2.0f + HEADING_HEIGHT + ROW_HEIGHT * 5.0f + ROW_SPACING * 5.0f;
@@ -49,15 +59,19 @@ namespace
 
 	constexpr float SLIDER_HEIGHT = 20.0f;
 
-	constexpr float STAGE_Y = -60.0f;
+	/** @brief High enough that the copies clear the control panel at the bottom of their swing. */
+	constexpr float STAGE_Y = -95.0f;
 
 	constexpr float INSTANCE_SPACING = 190.0f;
+
+	/** @brief Bounded so a full swing stays between the subtitle above and the panel below. */
+	constexpr float MAX_SWING = 70.0f;
 
 	// Starting values used by both the controls and the scene.
 	constexpr int INITIAL_COUNT = 3;
 	constexpr float INITIAL_SIZE_PERCENT = 100.0f;
 	constexpr float INITIAL_SPIN = 90.0f;
-	constexpr float INITIAL_SWING = 100.0f;
+	constexpr float INITIAL_SWING = 40.0f;
 
 	/** @brief Phase offset between neighbouring instances. */
 	constexpr float PHASE_STEP = 0.8f;
@@ -66,14 +80,13 @@ namespace
 
 void BlueprintShowcaseScene::CreateInstances()
 {
-	// Centre the full set of possible instances around the scene origin.
-	auto firstX = -INSTANCE_SPACING * (static_cast<float>(MAX_INSTANCES) - 1.0f) * 0.5f;
-
+	// Spawned on the centre line, not in a row: where each one belongs depends on how many are on
+	// stage, and ApplyInstanceCount is the one place that works that out.
 	for (size_t i = 0; i < MAX_INSTANCES; ++i)
 	{
-		auto position = Vector2F(firstX + INSTANCE_SPACING * static_cast<float>(i), STAGE_Y);
-
-		instances.push_back(GameObject::Instantiate<ExampleBlueprint>(position, PHASE_STEP * static_cast<float>(i)));
+		instances.push_back(GameObject::Instantiate<ExampleBlueprint>(
+			Vector2F(0.0f, STAGE_Y),
+			PHASE_STEP * static_cast<float>(i)));
 	}
 }
 
@@ -94,7 +107,7 @@ ObjectHandle<GameObject> BlueprintShowcaseScene::CreateRow(const std::string& la
 	auto rowObject = GameObject::Instantiate<GameObject>();
 	rowObject->SetParent(controlPanel);
 	rowObject->AddComponent<RectTransform>()->SetSizeDelta({ CONTENT_WIDTH, ROW_HEIGHT });
-	rowObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(16.0f);
+	rowObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(ROW_GAP);
 	rowObject->GetComponent<RectTransform>()->AddClass("row");
 
 	auto labelObject = GameObject::Instantiate<GameObject>();
@@ -126,18 +139,37 @@ void BlueprintShowcaseScene::CreateSliderRow(
 	auto row = CreateRow(label);
 
 	auto sliderObject = GameObject::Instantiate<SliderBlueprint>(
-		Vector2F(CONTROL_WIDTH, SLIDER_HEIGHT),
+		Vector2F(SLIDER_WIDTH, SLIDER_HEIGHT),
 		minValue,
 		maxValue,
 		initialValue);
 	sliderObject->SetParent(row);
 
-	sliderObject->SetValueSuffix(suffix);
+	// Keep the value in its own column so it stays aligned and does not overlap the slider.
+	auto valueObject = GameObject::Instantiate<GameObject>();
+	valueObject->SetParent(row);
+
+	auto valueRect = valueObject->AddComponent<RectTransform>();
+	valueRect->SetSizeDelta({ VALUE_WIDTH, ROW_HEIGHT * 0.6f });
+	valueRect->AddClass("row-value");
+
+	auto valueText = valueObject->AddComponent<Text>();
+	valueText->SetFontSize(15.0f);
+	valueText->SetAlignment(TextAlignment::RIGHT);
+	valueText->SetWordWrap(false);
 
 	auto slider = sliderObject->GetSlider();
+
+	slider->OnValueChanged.AddHandle(slider, [valueText, suffix](float value)
+	{
+		valueText->SetText(std::to_string(static_cast<int>(std::lround(value))) + suffix);
+	});
+
 	slider->OnValueChanged.AddHandle(slider, apply);
 
-	// Apply the initial value to keep the scene state in sync with the control.
+	// Apply the initial value to keep the scene state and display in sync.
+	valueText->SetText(std::to_string(static_cast<int>(std::lround(initialValue))) + suffix);
+
 	apply(initialValue);
 }
 
@@ -243,7 +275,7 @@ void BlueprintShowcaseScene::Enter()
 
 	ApplyInstanceCount(INITIAL_COUNT);
 
-	CreateSliderRow("Size", 40.0f, 220.0f, INITIAL_SIZE_PERCENT, "%", [this](float value)
+	CreateSliderRow("Size", 40.0f, 200.0f, INITIAL_SIZE_PERCENT, "%", [this](float value)
 	{
 		auto scale = value / 100.0f;
 
@@ -276,7 +308,7 @@ void BlueprintShowcaseScene::Enter()
 		ApplySpin();
 	});
 
-	CreateSliderRow("Swing", 0.0f, 220.0f, INITIAL_SWING, "px", [this](float value)
+	CreateSliderRow("Swing", 0.0f, MAX_SWING, INITIAL_SWING, "", [this](float value)
 	{
 		ForEachInstance([value](const ObjectHandle<ExampleBlueprint>& instance)
 		{

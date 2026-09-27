@@ -31,6 +31,9 @@ private:
 	/** @brief Where in its swing the object starts, so several of them do not move as one. */
 	float phase;
 
+	/** @brief Whether a caller placed this object, rather than it keeping where it was spawned. */
+	bool hasHomePosition = false;
+
 
 public:
 	ExampleComponent(float amplitude, float frequency, float rotationSpeed, float phase = 0.0f);
