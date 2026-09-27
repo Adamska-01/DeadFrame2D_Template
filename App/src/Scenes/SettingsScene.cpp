@@ -430,6 +430,10 @@ ComponentHandle<Slider> SettingsScene::CreateVolumeSlider(const ObjectHandle<Gam
 		initialPercent);
 	blueprint->SetParent(row);
 
+	// The tick artwork already shows the current value, so the handle and value label are unnecessary.
+	blueprint->SetHandleVisible(false);
+	blueprint->SetValueLabelVisible(false);
+
 	return blueprint->GetSlider();
 }
 
