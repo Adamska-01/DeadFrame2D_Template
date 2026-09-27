@@ -1,7 +1,10 @@
 /*
 	Deltas on top of theme.rcss's shared panel/button base, for every showcase scene except Settings
-	(ExampleScene, ParticleShowcaseScene, BlueprintShowcaseScene). Only panel/button rules: none of
-	these scenes use a checkbox, range, dropdown or text input.
+	(ExampleScene, ParticleShowcaseScene, BlueprintShowcaseScene).
+
+	Same language as the engine defaults: flat fills, hairline borders, hard corners, one accent. What
+	is added here is the page furniture the engine has no opinion about -- titles, cards and the rows
+	inside them.
 */
 
 /* --- Panel --------------------------------------------------------------------------------------- */
@@ -14,6 +17,55 @@
 .panel:hover
 {
 	border-color: #ffffffff;
+}
+
+
+/* --- Titles -------------------------------------------------------------------------------------- */
+
+.title
+{
+	text-transform: uppercase;
+	letter-spacing: 4dp;
+}
+
+
+/* --- Cards --------------------------------------------------------------------------------------- */
+
+/*
+	A card is a panel that holds controls rather than one that is clickable, so it takes the hairline
+	and the fill but none of the hover behaviour.
+*/
+.card
+{
+	background-color: #16161aff;
+	border: 1dp #33333dff;
+}
+
+/* The one line naming what a card is for. Set apart by weight and spacing, not by size or colour. */
+.card-heading
+{
+	color: #9a9aa4ff;
+	text-transform: uppercase;
+	letter-spacing: 3dp;
+	padding-bottom: 6dp;
+	border-bottom: 1dp #2a2a31ff;
+}
+
+
+/* --- Rows ---------------------------------------------------------------------------------------- */
+
+/*
+	A control is usually shorter than the row that holds it (a 22dp checkbox in a 30dp row), so rows
+	centre what they hold instead of letting it sit on the top edge.
+*/
+.row
+{
+	align-items: center;
+}
+
+.row-label
+{
+	color: #c8c8d0ff;
 }
 
 

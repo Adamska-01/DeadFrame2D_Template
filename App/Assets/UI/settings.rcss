@@ -161,39 +161,10 @@ button.tab-button.tab-active:focus
 
 /* --- Sliders (volume) ------------------------------------------------------------------------------- */
 
-/*
-	Makes the range input invisible (no track, no progress bar, no handle) so it can sit on top of a
-	custom-drawn slider without covering it up. It still works normally for dragging/keyboard input,
-	it just doesn't draw anything. Applies to any <input type="range">.
-*/
-input.range,
-input.range slidertrack,
-input.range sliderprogress,
-input.range sliderbar
-{
-	background-color: transparent;
-	border-width: 0dp;
-}
-
-/* Engine defaults paint the handle orange on :hover/:active/:focus, outranking the plain rule above
-   by specificity regardless of load order -- without this it flashes orange through the tick row. */
-input.range sliderbar:hover,
-input.range sliderbar:active,
-input.range:focus sliderbar
-{
-	background-color: transparent;
-}
-
 input.range
 {
 	height: 40dp;
 	padding: 0dp;
-}
-
-input.range sliderarrowdec,
-input.range sliderarrowinc
-{
-	display: none;
 }
 
 
