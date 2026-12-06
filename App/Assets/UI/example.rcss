@@ -52,6 +52,35 @@
 }
 
 
+/*
+	A card whose stated size is its outer size. Without this the padding a layout group adds is laid
+	outside the width and height the card was given, so it grows to the right and downwards and no
+	longer lines up with anything positioned by the same numbers.
+*/
+.sidebar
+{
+	box-sizing: border-box;
+}
+
+/*
+	The engine gives every scrollbar handle a 24dp minimum in both directions, so that a short one
+	stays grabbable. Across a vertical bar that is a minimum width, and it makes the handle more than
+	twice as wide as its 10dp track. Here that would carry it over the sidebar's border.
+*/
+.sidebar scrollbarvertical sliderbar
+{
+	min-width: 0dp;
+	width: 10dp;
+}
+
+/* Names a figure without competing with it: small, spaced, and left to the muted colour. */
+.stat-label
+{
+	text-transform: uppercase;
+	letter-spacing: 2dp;
+}
+
+
 /* --- Rows ---------------------------------------------------------------------------------------- */
 
 /*
@@ -74,4 +103,46 @@
 button
 {
 	font-size: 20dp;
+}
+
+/*
+	The one action a page is for. Marked with the accent rather than with size or fill, so it leads
+	without breaking the flat, hairline look of the buttons beside it.
+*/
+button.primary
+{
+	border-color: #e0a030ff;
+	color: #e0a030ff;
+}
+
+/*
+	A button's label sits under its top padding rather than in its middle, so one that is not the
+	theme's usual height has to say where its label goes. These keep it centred at 60dp and 52dp.
+*/
+button.primary
+{
+	padding-top: 17dp;
+}
+
+button.secondary
+{
+	padding-top: 13dp;
+}
+
+button.primary:hover
+{
+	background-color: #2a2110ff;
+	border-color: #f2b855ff;
+}
+
+button.primary:focus
+{
+	border-color: #ffffffff;
+}
+
+button.primary:active
+{
+	background-color: #e0a030ff;
+	border-color: #e0a030ff;
+	color: #101012ff;
 }
