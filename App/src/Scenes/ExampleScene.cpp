@@ -3,6 +3,7 @@
 #include "Scenes/BlueprintShowcaseScene.h"
 #include "Scenes/ExampleScene.h"
 #include "Scenes/ParticleShowcaseScene.h"
+#include "Scenes/PhysicsShowcaseScene.h"
 #include "Scenes/SettingsScene.h"
 #include <Constants/CommonColors.h>
 #include <Constants/Paths/ResourcePaths.h>
@@ -92,7 +93,7 @@ void ExampleScene::Enter()
 	const auto MENU_BUTTON_SIZE = Vector2F(320.0f, 56.0f);
 	constexpr auto MENU_SPACING = 16.0f;
 	constexpr auto MENU_COLUMNS = 2;
-	constexpr auto MENU_ROWS = 2;
+	constexpr auto MENU_ROWS = 3;
 	constexpr auto WRAP_SLACK = 2.0f;
 
 	auto menuObject = GameObject::Instantiate<GameObject>();
@@ -116,6 +117,11 @@ void ExampleScene::Enter()
 	blueprintsButton->GetComponent<Button>()->OnClick.AddHandle(
 		blueprintsButton->GetComponent<Button>(),
 		[]() { SceneManager::LoadScene<BlueprintShowcaseScene>(); });
+
+	auto physicsButton = CreateMenuButton(menuObject, "Physics");
+	physicsButton->GetComponent<Button>()->OnClick.AddHandle(
+		physicsButton->GetComponent<Button>(),
+		[]() { SceneManager::LoadScene<PhysicsShowcaseScene>(); });
 
 	auto settingsButton = CreateMenuButton(menuObject, "Settings");
 	settingsButton->GetComponent<Button>()->OnClick.AddHandle(
