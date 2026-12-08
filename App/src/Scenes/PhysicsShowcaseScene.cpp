@@ -33,9 +33,9 @@
 #include <Engine/ECS/Component/UI/Layout/ContentSizeFitter.h>
 #include <Engine/ECS/Component/UI/Layout/HorizontalLayoutGroup.h>
 #include <Engine/ECS/Component/UI/Layout/LayoutElement.h>
-#include <Engine/ECS/Component/UI/ScrollView.h>
 #include <Engine/ECS/Component/UI/Layout/VerticalLayoutGroup.h>
 #include <Engine/ECS/Component/UI/RectTransform.h>
+#include <Engine/ECS/Component/UI/ScrollView.h>
 #include <Engine/ECS/Component/UI/Text.h>
 #include <Engine/ECS/Component/UI/Toggle.h>
 #include <Engine/ECS/Component/UI/UINavigator.h>
@@ -930,7 +930,7 @@ void PhysicsShowcaseScene::CreateControlPanel(const ObjectHandle<GameObject>& ca
 
 	// Everything in the scene has a sprite, so turning this off leaves a working level behind rather
 	// than an empty screen: what goes is the shape, AABB and contact-pair overlay on top of it.
-	CreateToggleRow("Outlines", true, [this](bool isOn)
+	CreateToggleRow("Outlines", false, [this](bool isOn)
 	{
 		if (physicsEngine == nullptr)
 			return;
