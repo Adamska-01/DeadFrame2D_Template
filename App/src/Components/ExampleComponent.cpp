@@ -27,11 +27,7 @@ void ExampleComponent::Init()
 
 void ExampleComponent::Start()
 {
-	// Preserve the position set by the scene when no explicit home position was provided.
-	if (!hasHomePosition)
-	{
-		initialPosition = transform->GetWorldPosition();
-	}
+	initialPosition = transform->GetLocalPosition();
 }
 
 void ExampleComponent::Update(float deltaTime)
@@ -44,7 +40,7 @@ void ExampleComponent::Update(float deltaTime)
 	auto offset = std::sin(timeAccumulator * MathConstants::PI_f * frequency + phase) * amplitude;
 
 	// Keep the X position fixed so instances remain aligned while moving along the wave.
-	transform->SetWorldPosition(Vector2F(initialPosition.x, initialPosition.y + offset));
+	transform->SetLocalPosition(Vector2F(initialPosition.x, initialPosition.y + offset));
 }
 
 void ExampleComponent::Draw()
@@ -65,21 +61,6 @@ void ExampleComponent::SetFrequency(float value)
 void ExampleComponent::SetRotationSpeed(float value)
 {
 	rotationSpeed = value;
-}
-
-void ExampleComponent::SetHomePosition(const Vector2F& value)
-{
-	initialPosition = value;
-	hasHomePosition = true;
-
-	// The scene can call this before the component's Init, so fall back to the GameObject's Transform.
-	auto objectTransform = transform != nullptr ? transform : GetGameObject()->GetTransform();
-
-	// Apply immediately so the new position takes effect before the next update.
-	if (objectTransform != nullptr)
-	{
-		objectTransform->SetWorldPosition(value);
-	}
 }
 
 float ExampleComponent::GetAmplitude() const
