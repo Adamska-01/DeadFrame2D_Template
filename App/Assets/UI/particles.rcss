@@ -1,0 +1,35 @@
+/*
+	Particle scene deltas, loaded after theme.rcss and example.rcss.
+
+	The stage is drawn by the scene as a sprite, so the particles can sit on top of it. What is here is
+	the cards under the lanes and the dock's heading.
+*/
+
+.lane-card
+{
+	box-sizing: border-box;
+	background-color: #16161aff;
+	border: 1dp #33333dff;
+}
+
+.lane-card:hover
+{
+	border-color: #55555fff;
+}
+
+button.lane-button
+{
+	font-size: 14dp;
+}
+
+.dock-heading
+{
+	text-transform: uppercase;
+	letter-spacing: 3dp;
+}
+
+/* Its stated width is its outer width, so its right edge lines up with the stage. */
+.particle-dock
+{
+	box-sizing: border-box;
+}

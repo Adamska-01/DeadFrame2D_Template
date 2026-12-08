@@ -1,0 +1,36 @@
+/*
+	Main menu deltas, loaded after theme.rcss and example.rcss.
+
+	A list of showcases on the left; the selected one fills the preview window and the details under it.
+*/
+
+button.showcase-row
+{
+	text-align: left;
+	padding: 0dp 22dp;
+}
+
+/* The row whose preview is showing, which stays marked after pointer or focus has moved on. */
+button.showcase-row.selected
+{
+	background-color: #1f1c17ff;
+	border-color: #e0a030ff;
+	color: #e0a030ff;
+}
+
+/* Keyboard and controller focus is white, as everywhere else. */
+button.showcase-row.selected:focus
+{
+	border-color: #ffffffff;
+}
+
+button.showcase-row:active
+{
+	background-color: #e6e6eaff;
+	color: #16161aff;
+}
+
+.showcase-details
+{
+	background-color: #16161aff;
+}
