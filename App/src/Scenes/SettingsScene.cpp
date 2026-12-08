@@ -3,14 +3,12 @@
 #include "Scenes/ExampleScene.h"
 #include "Scenes/SettingsScene.h"
 #include <Constants/CommonColors.h>
-#include <Core/Context/Systems/Graphics/TextureManager.h>
 #include <Core/Context/Systems/Rendering/Renderer.h>
 #include <Core/Math/Color.h>
 #include <Core/Math/Vector2.h>
 #include <Data/Components/UI/Layout/UIAnchor.h>
 #include <Engine/Blueprints/UI/ButtonBlueprint.h>
 #include <Engine/Blueprints/UI/SliderBlueprint.h>
-#include <Engine/Blueprints/UI/TextBlueprint.h>
 #include <Engine/ECS/Component/Input/PlayerInput.h>
 #include <Engine/ECS/Component/Rendering/Camera/Camera.h>
 #include <Engine/ECS/Component/UI/Canvas.h>
@@ -20,8 +18,6 @@
 #include <Engine/ECS/Component/UI/Layout/VerticalLayoutGroup.h>
 #include <Engine/ECS/Component/UI/UINavigator.h>
 #include <Engine/ECS/System/Scene/SceneManager.h>
-#include <algorithm>
-#include <cstdint>
 #include <string>
 
 
@@ -33,74 +29,94 @@ using namespace DF2D::Constants;
 
 namespace
 {
-	// Layout is based on the renderer's fixed design resolution (1280x720).
-	constexpr float PANEL_WIDTH = 720.0f;
-	constexpr float PANEL_HEIGHT = 400.0f;
-	constexpr float PADDING = 24.0f;
-	constexpr float SIDEBAR_WIDTH = 170.0f;
-	constexpr float BODY_SPACING = 55.0f;
+	// Everything is in canvas units (dp), which scale with the render target, and on one grid: a title,
+	// then two cards side by side, then a footer. One gap (GRID_GAP) separates all three bands and the
+	// two columns, so the page reads as one block instead of four things dropped on a screen.
 
-	constexpr float CONTENT_WIDTH = PANEL_WIDTH - PADDING * 2.0f - SIDEBAR_WIDTH - BODY_SPACING;
-	constexpr float CONTENT_HEIGHT = PANEL_HEIGHT - PADDING * 2.0f;
+	constexpr float SHELL_WIDTH = 1280.0f;
 
-	// 40dp, not less: border-box eats padding/border out of this height, and 36dp only left ~20dp for text.
-	constexpr float ROW_HEIGHT = 40.0f;
-	constexpr float LABEL_WIDTH = 160.0f;
-	constexpr float CONTROL_WIDTH = CONTENT_WIDTH - LABEL_WIDTH - 16.0f;
+	constexpr float GRID_GAP = 32.0f;
 
-	constexpr float TAB_BUTTON_HEIGHT = 40.0f;
-	// Zero: each tab button's own bottom hairline (settings.rcss) is the only divider between rows.
-	constexpr float TAB_SPACING = 0.0f;
+	/** @brief The `.card` hairline. Cards are border-box, so it comes out of their stated size. */
+	constexpr float CARD_BORDER = 1.0f;
 
-	// Zero: `.row`'s own padding (settings.rcss) is the only spacing between rows. Splitting it
-	// between padding and this used to leave the two hairlines uneven distances from the control.
-	constexpr float ROW_SPACING = 0.0f;
 
-	// Status line: this amber is the theme's one accent colour, reserved for "you have unsaved
-	// changes" -- everything else in this scene is grayscale (see settings.rcss's header).
+	// --- Title ---
+	/** @brief Shorter than the 44dp text's own line: the glyphs sit high in it, so the visible gap below matches the others. */
+	constexpr float TITLE_HEIGHT = 48.0f;
+	constexpr float TITLE_FONT_SIZE = 44.0f;
+
+
+	// --- Category card ---
+	constexpr float SIDEBAR_WIDTH = 320.0f;
+	constexpr float SIDEBAR_PADDING = 16.0f;
+
+	constexpr float TAB_HEIGHT = 56.0f;
+	constexpr float TAB_SPACING = 6.0f;
+
+	constexpr float TAB_WIDTH = SIDEBAR_WIDTH - (SIDEBAR_PADDING + CARD_BORDER) * 2.0f;
+
+	/** @brief Set on its own, not from the tabs, so the cards can be tall without the tabs stretching. */
+	constexpr float BODY_HEIGHT = 600.0f;
+
+
+	// --- Content card ---
+	constexpr float CONTENT_CARD_WIDTH = SHELL_WIDTH - SIDEBAR_WIDTH - GRID_GAP;
+	constexpr float CONTENT_PADDING = 40.0f;
+
+	constexpr float PAGE_WIDTH = CONTENT_CARD_WIDTH - (CONTENT_PADDING + CARD_BORDER) * 2.0f;
+	constexpr float PAGE_HEIGHT = BODY_HEIGHT - (CONTENT_PADDING + CARD_BORDER) * 2.0f;
+
+	constexpr float PAGE_SPACING = 20.0f;
+	constexpr float HEADING_HEIGHT = 28.0f;
+
+
+	// --- Rows ---
+	constexpr float ROW_HEIGHT = 80.0f;
+	constexpr float ROW_GAP = 32.0f;
+
+	constexpr float LABEL_WIDTH = 380.0f;
+	constexpr float LABEL_HEIGHT = 44.0f;
+	constexpr float LABEL_NAME_HEIGHT = 22.0f;
+	constexpr float LABEL_DESCRIPTION_HEIGHT = 20.0f;
+
+	// SliderBlueprint hangs its number off the right of the bar: a 12dp gap, then a 56dp column. Every
+	// control, whatever it is, is as wide as the bar and starts on the same column; the number takes
+	// what is left.
+	constexpr float VALUE_RESERVE = 68.0f;
+
+	constexpr float CONTROL_WIDTH = PAGE_WIDTH - LABEL_WIDTH - ROW_GAP - VALUE_RESERVE;
+	constexpr float CONTROL_HEIGHT = 36.0f;
+
+	constexpr float SLIDER_HEIGHT = 20.0f;
+	constexpr float TOGGLE_SIZE = 24.0f;
+
+	constexpr float NOTE_HEIGHT = 60.0f;
+
+
+	// --- Footer ---
+	constexpr float FOOTER_HEIGHT = 46.0f;
+	constexpr float FOOTER_BUTTON_GAP = 12.0f;
+
+	constexpr float SAVE_BUTTON_WIDTH = 170.0f;
+	constexpr float SECONDARY_BUTTON_WIDTH = 130.0f;
+
+	/** @brief What the buttons leave of the footer, so their right edge lands on the content card's. */
+	constexpr float STATUS_WIDTH =
+		SHELL_WIDTH - SAVE_BUTTON_WIDTH - SECONDARY_BUTTON_WIDTH * 2.0f - FOOTER_BUTTON_GAP * 3.0f;
+
+	constexpr float STATUS_HEIGHT = 20.0f;
+
+	constexpr float SHELL_HEIGHT = TITLE_HEIGHT + BODY_HEIGHT + FOOTER_HEIGHT + GRID_GAP * 2.0f;
+
+
+	// --- Colours ---
+	// The scene is grayscale with one accent. Amber, as everywhere else in the app, means "needs your
+	// attention": here, unsaved changes.
 	const Color STATUS_UNSAVED_COLOR{ 0xe0, 0xa0, 0x30, 255 };
-
-	// Volume slider tick row: see GenerateVolumeTickTextures. Tuned by eye, not derived from anything.
-	constexpr int TICK_COUNT = 26;
-	constexpr float TICK_WIDTH = 3.0f;
-	constexpr float TICK_HEIGHT_UNFILLED = 6.0f;
-	constexpr float TICK_HEIGHT_FILLED = 16.0f;
-
-	/**
-	 * @brief Renders TICK_COUNT evenly-spaced bars, `tickHeight` tall, into an RGBA8 buffer.
-	 *
-	 * White, not a real colour: these are alpha masks, tinted per-tier by SliderBlueprint itself at
-	 * draw time, so the same pixels serve every interaction tier.
-	 */
-	std::vector<uint8_t> BuildTickRowPixels(int width, int height, float tickHeight)
-	{
-		auto pixels = std::vector<uint8_t>(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0);
-
-		auto spacing = static_cast<float>(width) / static_cast<float>(TICK_COUNT);
-		auto top = static_cast<int>((static_cast<float>(height) - tickHeight) * 0.5f);
-		auto bottom = static_cast<int>(static_cast<float>(top) + tickHeight);
-
-		for (auto tick = 0; tick < TICK_COUNT; ++tick)
-		{
-			auto left = static_cast<int>(static_cast<float>(tick) * spacing);
-			auto right = MathUtils::Clamp(static_cast<float>(left) + TICK_WIDTH, 0.0f, static_cast<float>(width));
-
-			for (auto y = std::max(top, 0); y < std::min(bottom, height); ++y)
-			{
-				for (auto x = left; x < static_cast<int>(right); ++x)
-				{
-					auto pixel = (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4;
-
-					pixels[pixel + 0] = 255;
-					pixels[pixel + 1] = 255;
-					pixels[pixel + 2] = 255;
-					pixels[pixel + 3] = 255;
-				}
-			}
-		}
-
-		return pixels;
-	}
+	const Color MUTED_COLOR{ 0x9a, 0x9a, 0xa4, 255 };
+	const Color LABEL_COLOR{ 0xe8, 0xe8, 0xec, 255 };
+	const Color DESCRIPTION_COLOR{ 0x82, 0x82, 0x8c, 255 };
 }
 
 
@@ -112,7 +128,7 @@ void SettingsScene::Save()
 	if (statusText)
 	{
 		statusText->SetText("Settings saved.");
-		statusText->SetColor(CommonColors::LIGHT_GRAY);
+		statusText->SetColor(MUTED_COLOR);
 	}
 }
 
@@ -181,9 +197,10 @@ void SettingsScene::SelectTab(Tab tab)
 			tabButtons[i]->SetClass("tab-active", isSelected);
 
 		// Set directly, not via a class: each page's own VerticalLayoutGroup writes an inline
-		// `display` when created, which beats a stylesheet class regardless of specificity.
+		// `display` when created, which beats a stylesheet class regardless of specificity. "flex",
+		// not "block", so the page's spacing between its rows still applies once it is shown.
 		if (pages[i])
-			pages[i]->GetComponent<RectTransform>()->SetStyleProperty(UIStyleProperty::DISPLAY, isSelected ? "block" : "none");
+			pages[i]->GetComponent<RectTransform>()->SetStyleProperty(UIStyleProperty::DISPLAY, isSelected ? "flex" : "none");
 	}
 }
 
@@ -191,9 +208,9 @@ template <typename BuildFn>
 ObjectHandle<GameObject> SettingsScene::CreatePage(Tab tab, BuildFn&& build)
 {
 	auto page = GameObject::Instantiate<GameObject>();
-	page->SetParent(panelObject);
-	page->AddComponent<RectTransform>()->SetSizeDelta({ CONTENT_WIDTH, CONTENT_HEIGHT });
-	page->AddComponent<VerticalLayoutGroup>()->SetSpacing(ROW_SPACING);
+	page->SetParent(contentCard);
+	page->AddComponent<RectTransform>()->SetSizeDelta({ PAGE_WIDTH, PAGE_HEIGHT });
+	page->AddComponent<VerticalLayoutGroup>()->SetSpacing(PAGE_SPACING);
 
 	build(page);
 
@@ -202,48 +219,71 @@ ObjectHandle<GameObject> SettingsScene::CreatePage(Tab tab, BuildFn&& build)
 	return page;
 }
 
+void SettingsScene::CreatePageHeading(const ObjectHandle<GameObject>& page, const std::string& heading)
+{
+	auto headingObject = GameObject::Instantiate<GameObject>();
+	headingObject->SetParent(page);
+	headingObject->AddComponent<RectTransform>()->SetSizeDelta({ PAGE_WIDTH, HEADING_HEIGHT });
+	headingObject->GetComponent<RectTransform>()->AddClass("card-heading");
+
+	auto headingText = headingObject->AddComponent<Text>();
+	headingText->SetText(heading);
+	headingText->SetFontSize(14.0f);
+	headingText->SetColor(MUTED_COLOR);
+	headingText->SetAlignment(TextAlignment::LEFT);
+	headingText->SetWordWrap(false);
+}
+
+void SettingsScene::CreateNote(const ObjectHandle<GameObject>& page, const std::string& message)
+{
+	auto noteObject = GameObject::Instantiate<GameObject>();
+	noteObject->SetParent(page);
+	noteObject->AddComponent<RectTransform>()->SetSizeDelta({ PAGE_WIDTH, NOTE_HEIGHT });
+
+	auto noteText = noteObject->AddComponent<Text>();
+	noteText->SetText(message);
+	noteText->SetFontSize(16.0f);
+	noteText->SetColor(MUTED_COLOR);
+	noteText->SetAlignment(TextAlignment::LEFT);
+}
+
 void SettingsScene::BuildLanguagePage(const ObjectHandle<GameObject>& page)
 {
-	auto languageRow = CreateRow(page, "Language");
+	CreatePageHeading(page, "Interface");
+
+	auto languageRow = CreateRow(page, "Language", "Cosmetic: nothing is translated.");
 	auto languageObj = GameObject::Instantiate<GameObject>();
 	languageObj->SetParent(languageRow);
-	languageObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, ROW_HEIGHT });
+	languageObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, CONTROL_HEIGHT });
 
 	auto languageDropdown = languageObj->AddComponent<Dropdown>();
 	languageDropdown->SetOptions({ "English", "French", "German" });
 	languageDropdown->SetSelectedIndex(0);
-
-	auto note = GameObject::Instantiate<TextBlueprint>(
-		"Cosmetic only: this template has no localization system for it to switch.",
-		16.0f,
-		CommonColors::WHITE,
-		UIAnchor::TOP_LEFT,
-		Vector2F::Zero,
-		Vector2F(CONTENT_WIDTH, ROW_HEIGHT * 1.6f));
-	note->SetParent(page);
-
-	// Flex children carry no margin (VerticalLayoutGroup owns spacing), so the gap above this note
-	// comes from padding instead -- same trick `.row` uses.
-	note->GetComponent<RectTransform>()->AddClass("settings-note");
 }
 
 void SettingsScene::BuildGamePage(const ObjectHandle<GameObject>& page)
 {
-	BuildPlaceholderPage(page, "No game-specific settings in this template -- there is no game here, just a showcase.");
+	CreatePageHeading(page, "Game");
+
+	BuildPlaceholderPage(page, "No game-specific settings in this template: there is no game here, just a showcase.");
 }
 
 void SettingsScene::BuildCameraPage(const ObjectHandle<GameObject>& page)
 {
-	BuildPlaceholderPage(page, "No camera settings in this template -- every demo scene uses one fixed camera.");
+	CreatePageHeading(page, "Camera");
+
+	BuildPlaceholderPage(page, "No camera settings in this template: every demo scene uses one fixed camera.");
 }
 
 void SettingsScene::BuildScreenPage(const ObjectHandle<GameObject>& page)
 {
+	CreatePageHeading(page, "Display");
+
 	// Fullscreen: a checkbox carries no caption of its own, so the row's label stands in for it.
-	auto fullscreenRow = CreateRow(page, "Fullscreen");
+	auto fullscreenRow = CreateRow(page, "Fullscreen", "Fill the whole display.");
 	auto fullscreenObj = GameObject::Instantiate<GameObject>();
 	fullscreenObj->SetParent(fullscreenRow);
-	fullscreenObj->AddComponent<RectTransform>()->SetSizeDelta({ 24.0f, 24.0f });
+	fullscreenObj->AddComponent<RectTransform>()->SetSizeDelta({ TOGGLE_SIZE, TOGGLE_SIZE });
 	fullscreenToggle = fullscreenObj->AddComponent<Toggle>();
 	fullscreenToggle->SetIsOn(settings.fullscreen);
 	fullscreenToggle->OnValueChanged.AddHandle(fullscreenToggle, [this](bool isOn)
@@ -254,10 +294,10 @@ void SettingsScene::BuildScreenPage(const ObjectHandle<GameObject>& page)
 
 	// Resolution: dropdown is index-based, but the save file stores actual pixel size -- availableResolutions
 	// maps one back to the other.
-	auto resolutionRow = CreateRow(page, "Resolution");
+	auto resolutionRow = CreateRow(page, "Resolution", "Applied when you save.");
 	auto resolutionObj = GameObject::Instantiate<GameObject>();
 	resolutionObj->SetParent(resolutionRow);
-	resolutionObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, ROW_HEIGHT });
+	resolutionObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, CONTROL_HEIGHT });
 	resolutionDropdown = resolutionObj->AddComponent<Dropdown>();
 
 	availableResolutions = SceneManager::GetCoreContext().renderer->GetSupportedResolutions();
@@ -286,8 +326,10 @@ void SettingsScene::BuildScreenPage(const ObjectHandle<GameObject>& page)
 
 void SettingsScene::BuildSoundPage(const ObjectHandle<GameObject>& page)
 {
+	CreatePageHeading(page, "Volume");
+
 	// Master / Music / SFX volume: three sliders, applied to the AudioManager on Save.
-	auto masterRow = CreateRow(page, "Master Volume");
+	auto masterRow = CreateRow(page, "Master", "Overall level for everything.");
 	masterVolumeSlider = CreateVolumeSlider(masterRow, settings.masterVolume * 100.0f);
 	masterVolumeSlider->SetRange(0.0f, 100.0f);
 	masterVolumeSlider->SetValue(settings.masterVolume * 100.0f);
@@ -297,7 +339,7 @@ void SettingsScene::BuildSoundPage(const ObjectHandle<GameObject>& page)
 		MarkUnsaved();
 	});
 
-	auto musicRow = CreateRow(page, "Music Volume");
+	auto musicRow = CreateRow(page, "Music", "Background tracks.");
 	musicVolumeSlider = CreateVolumeSlider(musicRow, settings.musicVolume * 100.0f);
 	musicVolumeSlider->SetRange(0.0f, 100.0f);
 	musicVolumeSlider->SetValue(settings.musicVolume * 100.0f);
@@ -307,7 +349,7 @@ void SettingsScene::BuildSoundPage(const ObjectHandle<GameObject>& page)
 		MarkUnsaved();
 	});
 
-	auto sfxRow = CreateRow(page, "SFX Volume");
+	auto sfxRow = CreateRow(page, "Effects", "Short sound effects.");
 	sfxVolumeSlider = CreateVolumeSlider(sfxRow, settings.sfxVolume * 100.0f);
 	sfxVolumeSlider->SetRange(0.0f, 100.0f);
 	sfxVolumeSlider->SetValue(settings.sfxVolume * 100.0f);
@@ -320,11 +362,13 @@ void SettingsScene::BuildSoundPage(const ObjectHandle<GameObject>& page)
 
 void SettingsScene::BuildOtherPage(const ObjectHandle<GameObject>& page)
 {
+	CreatePageHeading(page, "Profile");
+
 	// Player name: a plain text field, saved and reloaded like every other setting here.
-	auto nameRow = CreateRow(page, "Player Name");
+	auto nameRow = CreateRow(page, "Player name", "Up to 20 characters.");
 	auto nameObj = GameObject::Instantiate<GameObject>();
 	nameObj->SetParent(nameRow);
-	nameObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, ROW_HEIGHT });
+	nameObj->AddComponent<RectTransform>()->SetSizeDelta({ CONTROL_WIDTH, CONTROL_HEIGHT });
 	playerNameField = nameObj->AddComponent<InputField>();
 	playerNameField->SetPlaceholder("Player name");
 	playerNameField->SetMaxLength(20);
@@ -335,38 +379,20 @@ void SettingsScene::BuildOtherPage(const ObjectHandle<GameObject>& page)
 		MarkUnsaved();
 	});
 
-	auto note = GameObject::Instantiate<TextBlueprint>(
-		"Anything that doesn't belong to a specific category lives here.",
-		16.0f,
-		CommonColors::WHITE,
-		UIAnchor::TOP_LEFT,
-		Vector2F::Zero,
-		Vector2F(CONTENT_WIDTH, ROW_HEIGHT * 1.6f));
-	note->SetParent(page);
-
-	note->GetComponent<RectTransform>()->AddClass("settings-note");
+	CreateNote(page, "Anything that doesn't belong to a specific category lives here.");
 }
 
 void SettingsScene::BuildPlaceholderPage(const ObjectHandle<GameObject>& page, const std::string& message)
 {
-	auto text = GameObject::Instantiate<TextBlueprint>(
-		message,
-		18.0f,
-		CommonColors::WHITE,
-		UIAnchor::TOP_LEFT,
-		Vector2F::Zero,
-		Vector2F(CONTENT_WIDTH, ROW_HEIGHT * 2.2f));
-	text->SetParent(page);
+	CreateNote(page, message);
 }
 
 ObjectHandle<GameObject> SettingsScene::CreateTabButton(const ObjectHandle<GameObject>& parent, const std::string& text, Tab tab)
 {
-	auto buttonObject = GameObject::Instantiate<GameObject>();
+	auto buttonObject = GameObject::Instantiate<ButtonBlueprint>(text, UIAnchor::CENTER, Vector2F::Zero, Vector2F(TAB_WIDTH, TAB_HEIGHT));
 	buttonObject->SetParent(parent);
-	buttonObject->AddComponent<RectTransform>()->SetSizeDelta({ SIDEBAR_WIDTH, TAB_BUTTON_HEIGHT });
 
-	auto button = buttonObject->AddComponent<Button>();
-	button->SetText(text);
+	auto button = buttonObject->GetButton();
 	button->AddClass("tab-button");
 	button->OnClick.AddHandle(button, [this, tab]() { SelectTab(tab); });
 
@@ -375,65 +401,80 @@ ObjectHandle<GameObject> SettingsScene::CreateTabButton(const ObjectHandle<GameO
 	return buttonObject;
 }
 
-ObjectHandle<GameObject> SettingsScene::CreateRow(const ObjectHandle<GameObject>& parent, const std::string& label)
+ComponentHandle<Button> SettingsScene::CreateFooterButton(
+	const ObjectHandle<GameObject>& parent,
+	const std::string& text,
+	float width,
+	const std::vector<std::string>& classes)
+{
+	auto buttonObject = GameObject::Instantiate<ButtonBlueprint>(text, UIAnchor::CENTER, Vector2F::Zero, Vector2F(width, FOOTER_HEIGHT));
+	buttonObject->SetParent(parent);
+
+	auto button = buttonObject->GetButton();
+
+	for (const auto& className : classes)
+	{
+		button->AddClass(className);
+	}
+
+	return button;
+}
+
+ObjectHandle<GameObject> SettingsScene::CreateRow(
+	const ObjectHandle<GameObject>& parent,
+	const std::string& label,
+	const std::string& description)
 {
 	auto rowObject = GameObject::Instantiate<GameObject>();
 	rowObject->SetParent(parent);
-	rowObject->AddComponent<RectTransform>()->SetSizeDelta({ CONTENT_WIDTH, ROW_HEIGHT });
-	rowObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(16.0f);
+	rowObject->AddComponent<RectTransform>()->SetSizeDelta({ PAGE_WIDTH, ROW_HEIGHT });
+	rowObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(ROW_GAP);
 	rowObject->GetComponent<RectTransform>()->AddClass("row");
 
+	// Shorter than the row, so the row's align-items centres it against the control beside it.
 	auto labelObject = GameObject::Instantiate<GameObject>();
 	labelObject->SetParent(rowObject);
+	labelObject->AddComponent<RectTransform>()->SetSizeDelta({ LABEL_WIDTH, LABEL_HEIGHT });
+	labelObject->AddComponent<VerticalLayoutGroup>()->SetSpacing(2.0f);
 
-	// Sized to the text, not the row: `.row`'s align-items:center only centers a flex child that is
-	// shorter than the row, the same way it already centers the fullscreen checkbox.
-	auto labelRect = labelObject->AddComponent<RectTransform>();
-	labelRect->SetSizeDelta({ LABEL_WIDTH, ROW_HEIGHT / 2 });
-	labelRect->AddClass("row-label");
+	// The name is what is read; the line under it only says what it does, so it is smaller and dimmer.
+	auto nameObject = GameObject::Instantiate<GameObject>();
+	nameObject->SetParent(labelObject);
+	nameObject->AddComponent<RectTransform>()->SetSizeDelta({ LABEL_WIDTH, LABEL_NAME_HEIGHT });
 
-	auto labelText = labelObject->AddComponent<Text>();
-	labelText->SetText(label);
-	labelText->SetFontSize(18.0f);
-	labelText->SetAlignment(TextAlignment::LEFT);
+	auto nameText = nameObject->AddComponent<Text>();
+	nameText->SetText(label);
+	nameText->SetFontSize(17.0f);
+	nameText->SetColor(LABEL_COLOR);
+	nameText->SetAlignment(TextAlignment::LEFT);
 	// A wrapped label grows the row taller than ROW_HEIGHT, throwing every row after it out of
 	// alignment with its control -- one line, however long, keeps every row the same height.
-	labelText->SetWordWrap(false);
+	nameText->SetWordWrap(false);
+
+	auto descriptionObject = GameObject::Instantiate<GameObject>();
+	descriptionObject->SetParent(labelObject);
+	descriptionObject->AddComponent<RectTransform>()->SetSizeDelta({ LABEL_WIDTH, LABEL_DESCRIPTION_HEIGHT });
+
+	auto descriptionText = descriptionObject->AddComponent<Text>();
+	descriptionText->SetText(description);
+	descriptionText->SetFontSize(14.0f);
+	descriptionText->SetColor(DESCRIPTION_COLOR);
+	descriptionText->SetAlignment(TextAlignment::LEFT);
+	descriptionText->SetWordWrap(false);
 
 	return rowObject;
 }
 
-void SettingsScene::GenerateVolumeTickTextures()
-{
-	auto* textureManager = SceneManager::GetCoreContext().textureManager;
-
-	if (textureManager == nullptr)
-		return;
-
-	auto width = static_cast<int>(CONTROL_WIDTH);
-	auto height = static_cast<int>(ROW_HEIGHT);
-
-	auto unfilledPixels = BuildTickRowPixels(width, height, TICK_HEIGHT_UNFILLED);
-	auto filledPixels = BuildTickRowPixels(width, height, TICK_HEIGHT_FILLED);
-
-	tickUnfilledTexturePath = textureManager->RegisterGeneratedTexture(unfilledPixels, Vector2I(width, height));
-	tickFilledTexturePath = textureManager->RegisterGeneratedTexture(filledPixels, Vector2I(width, height));
-}
-
 ComponentHandle<Slider> SettingsScene::CreateVolumeSlider(const ObjectHandle<GameObject>& row, float initialPercent)
 {
+	// The same flat slider the Physics scene uses, with its number to the right of the bar.
 	auto blueprint = GameObject::Instantiate<SliderBlueprint>(
-		Vector2F(CONTROL_WIDTH, ROW_HEIGHT),
-		tickUnfilledTexturePath,
-		tickFilledTexturePath,
+		Vector2F(CONTROL_WIDTH, SLIDER_HEIGHT),
 		0.0f, 100.0f,
 		initialPercent);
 	blueprint->SetParent(row);
 
-	// The tick artwork already shows the current value, so the handle and value label are unnecessary.
-	blueprint->SetHandleVisible(false);
-
-	blueprint->SetValueLabelVisible(false);
+	blueprint->SetValueSuffix("%");
 
 	return blueprint->GetSlider();
 }
@@ -445,51 +486,60 @@ void SettingsScene::Enter()
 	settings = PlayerSettingsIO::Load();
 	PlayerSettingsIO::Apply(SceneManager::GetCoreContext(), settings);
 
-	// Before any page is built: CreateVolumeSlider (from BuildSoundPage) needs both texture paths
-	// already filled in.
-	GenerateVolumeTickTextures();
-
 	// Camera (without one, nothing will render!)
 	auto cameraObj = GameObject::Instantiate<GameObject>();
 	cameraObj->AddComponent<Camera>();
 
-	// Canvas
+	// Canvas. The showcase sheet carries the cards, rows, title and buttons the other scenes use; the
+	// settings sheet is only what is particular to this one (the category tabs).
 	auto canvasObject = GameObject::Instantiate<GameObject>();
 	auto canvas = canvasObject->AddComponent<Canvas>();
 	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::THEME_STYLESHEET));
+	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::EXAMPLE_STYLESHEET));
 	canvas->LoadStyleSheet(std::string(Constants::Paths::Files::SETTINGS_STYLESHEET));
 
-	auto titleObject = GameObject::Instantiate<TextBlueprint>(
-		"Settings",
-		36.0f,
-		CommonColors::WHITE,
-		UIAnchor::TOP_CENTER,
-		Vector2F(0.0f, 20.0f),
-		Vector2F(500.0f, 48.0f));
-	titleObject->SetParent(canvasObject);
+	// The shell: title, body and footer stacked, centred as one block.
+	auto shellObject = GameObject::Instantiate<GameObject>();
+	shellObject->SetParent(canvasObject);
+
+	auto shellRect = shellObject->AddComponent<RectTransform>();
+	shellRect->SetAnchorPreset(UIAnchor::CENTER);
+	shellRect->SetSizeDelta(Vector2F(SHELL_WIDTH, SHELL_HEIGHT));
+	shellRect->AddClass("settings-enter");
+
+	shellObject->AddComponent<VerticalLayoutGroup>()->SetSpacing(GRID_GAP);
+
+	// --- Title ---
+	auto titleObject = GameObject::Instantiate<GameObject>();
+	titleObject->SetParent(shellObject);
+	titleObject->AddComponent<RectTransform>()->SetSizeDelta({ SHELL_WIDTH, TITLE_HEIGHT });
 	titleObject->GetComponent<RectTransform>()->AddClass("title");
 
-	// Pulled up from dead centre so the status line and Save/Reset/Back have room below it.
-	panelObject = GameObject::Instantiate<GameObject>();
-	panelObject->SetParent(canvasObject);
+	auto titleText = titleObject->AddComponent<Text>();
+	titleText->SetText("Settings");
+	titleText->SetFontSize(TITLE_FONT_SIZE);
+	titleText->SetAlignment(TextAlignment::LEFT);
+	titleText->SetWordWrap(false);
 
-	auto panelRect = panelObject->AddComponent<RectTransform>();
-	panelRect->SetAnchorPreset(UIAnchor::CENTER);
-	panelRect->SetAnchoredPosition(Vector2F(0.0f, -40.0f));
-	panelRect->SetSizeDelta(Vector2F(PANEL_WIDTH, PANEL_HEIGHT));
-
-	panelObject->AddComponent<Image>();
-	panelRect->AddClass("panel");
-	panelRect->AddClass("panel-enter");
-
-	auto bodyLayout = panelObject->AddComponent<HorizontalLayoutGroup>();
-	bodyLayout->SetSpacing(BODY_SPACING);
-	bodyLayout->SetPadding(LayoutPadding{ PADDING, PADDING, PADDING, PADDING });
+	// --- Body: categories on the left, the selected one's settings on the right ---
+	auto bodyObject = GameObject::Instantiate<GameObject>();
+	bodyObject->SetParent(shellObject);
+	bodyObject->AddComponent<RectTransform>()->SetSizeDelta({ SHELL_WIDTH, BODY_HEIGHT });
+	bodyObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(GRID_GAP);
 
 	auto sidebarObject = GameObject::Instantiate<GameObject>();
-	sidebarObject->SetParent(panelObject);
-	sidebarObject->AddComponent<RectTransform>()->SetSizeDelta({ SIDEBAR_WIDTH, CONTENT_HEIGHT });
-	sidebarObject->AddComponent<VerticalLayoutGroup>()->SetSpacing(TAB_SPACING);
+	sidebarObject->SetParent(bodyObject);
+
+	auto sidebarRect = sidebarObject->AddComponent<RectTransform>();
+	sidebarRect->SetSizeDelta({ SIDEBAR_WIDTH, BODY_HEIGHT });
+	sidebarRect->AddClass("card");
+	sidebarRect->AddClass("settings-card");
+
+	sidebarObject->AddComponent<Image>();
+
+	auto sidebarLayout = sidebarObject->AddComponent<VerticalLayoutGroup>();
+	sidebarLayout->SetSpacing(TAB_SPACING);
+	sidebarLayout->SetPadding(LayoutPadding{ SIDEBAR_PADDING, SIDEBAR_PADDING, SIDEBAR_PADDING, SIDEBAR_PADDING });
 
 	CreateTabButton(sidebarObject, "Language", Tab::LANGUAGE);
 	CreateTabButton(sidebarObject, "Game", Tab::GAME);
@@ -497,6 +547,19 @@ void SettingsScene::Enter()
 	CreateTabButton(sidebarObject, "Screen", Tab::SCREEN);
 	CreateTabButton(sidebarObject, "Sound", Tab::SOUND);
 	CreateTabButton(sidebarObject, "Other", Tab::OTHER);
+
+	contentCard = GameObject::Instantiate<GameObject>();
+	contentCard->SetParent(bodyObject);
+
+	auto contentRect = contentCard->AddComponent<RectTransform>();
+	contentRect->SetSizeDelta({ CONTENT_CARD_WIDTH, BODY_HEIGHT });
+	contentRect->AddClass("card");
+	contentRect->AddClass("settings-card");
+
+	contentCard->AddComponent<Image>();
+
+	auto contentLayout = contentCard->AddComponent<VerticalLayoutGroup>();
+	contentLayout->SetPadding(LayoutPadding{ CONTENT_PADDING, CONTENT_PADDING, CONTENT_PADDING, CONTENT_PADDING });
 
 	// All pages built now, not lazily (see class comment) -- first SelectTab happens later, in Update.
 	CreatePage(Tab::LANGUAGE, [this](const ObjectHandle<GameObject>& page) { BuildLanguagePage(page); });
@@ -506,37 +569,36 @@ void SettingsScene::Enter()
 	CreatePage(Tab::SOUND, [this](const ObjectHandle<GameObject>& page) { BuildSoundPage(page); });
 	CreatePage(Tab::OTHER, [this](const ObjectHandle<GameObject>& page) { BuildOtherPage(page); });
 
-	// Outside the panel so it survives tab switches instead of tearing down with the open page.
-	auto statusObject = GameObject::Instantiate<TextBlueprint>(
-		hadSavedFile ? "Loaded saved settings." : "No saved settings yet, showing defaults.",
-		16.0f,
-		CommonColors::LIGHT_GRAY,
-		UIAnchor::BOTTOM_CENTER,
-		Vector2F(0.0f, -100.0f),
-		Vector2F(560.0f, 24.0f));
-	statusObject->SetParent(canvasObject);
-	statusText = statusObject->GetText();
+	// --- Footer: what the page is saying on the left, the actions on the right ---
+	// Outside the content card so the status survives tab switches instead of changing with the page.
+	auto footerObject = GameObject::Instantiate<GameObject>();
+	footerObject->SetParent(shellObject);
 
-	// Save / Reset / Back.
-	const auto BOTTOM_BUTTON_SIZE = Vector2F(180.0f, 52.0f);
+	auto footerRect = footerObject->AddComponent<RectTransform>();
+	footerRect->SetSizeDelta({ SHELL_WIDTH, FOOTER_HEIGHT });
+	footerRect->AddClass("row");
 
-	auto saveButtonObj = GameObject::Instantiate<ButtonBlueprint>("Save", UIAnchor::BOTTOM_CENTER, Vector2F(-180.0f, -40.0f), BOTTOM_BUTTON_SIZE);
-	saveButtonObj->SetParent(canvasObject);
-	saveButtonObj->GetComponent<RectTransform>()->AddClass("cta");
+	footerObject->AddComponent<HorizontalLayoutGroup>()->SetSpacing(FOOTER_BUTTON_GAP);
 
-	auto saveButton = saveButtonObj->GetButton();
+	auto statusObject = GameObject::Instantiate<GameObject>();
+	statusObject->SetParent(footerObject);
+	statusObject->AddComponent<RectTransform>()->SetSizeDelta({ STATUS_WIDTH, STATUS_HEIGHT });
+
+	statusText = statusObject->AddComponent<Text>();
+	statusText->SetText(hadSavedFile ? "Loaded saved settings." : "No saved settings yet, showing defaults.");
+	statusText->SetFontSize(15.0f);
+	statusText->SetColor(MUTED_COLOR);
+	statusText->SetAlignment(TextAlignment::LEFT);
+	statusText->SetWordWrap(false);
+
+	// Save is the one action the page is for, so it takes the accent, as Drop does in the Physics scene.
+	auto saveButton = CreateFooterButton(footerObject, "Save", SAVE_BUTTON_WIDTH, { "primary", "secondary", "footer-button" });
 	saveButton->OnClick.AddHandle(saveButton, [this]() { Save(); });
 
-	auto resetButtonObj = GameObject::Instantiate<ButtonBlueprint>("Reset", UIAnchor::BOTTOM_CENTER, Vector2F(0.0f, -40.0f), BOTTOM_BUTTON_SIZE);
-	resetButtonObj->SetParent(canvasObject);
-
-	auto resetButton = resetButtonObj->GetButton();
+	auto resetButton = CreateFooterButton(footerObject, "Reset", SECONDARY_BUTTON_WIDTH, { "secondary", "footer-button" });
 	resetButton->OnClick.AddHandle(resetButton, [this]() { ResetToDefaults(); });
 
-	auto backButtonObj = GameObject::Instantiate<ButtonBlueprint>("Back", UIAnchor::BOTTOM_CENTER, Vector2F(180.0f, -40.0f), BOTTOM_BUTTON_SIZE);
-	backButtonObj->SetParent(canvasObject);
-
-	auto backButton = backButtonObj->GetButton();
+	auto backButton = CreateFooterButton(footerObject, "Back", SECONDARY_BUTTON_WIDTH, { "secondary", "footer-button" });
 	backButton->OnClick.AddHandle(backButton, []() { SceneManager::LoadScene<ExampleScene>(); });
 
 	// A controller needs a navigator to reach the UI at all; the keyboard already gets there on its own.

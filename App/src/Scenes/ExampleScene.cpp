@@ -14,6 +14,7 @@
 #include <Engine/Blueprints/UI/TextBlueprint.h>
 #include <Engine/ECS/Component/Input/PlayerInput.h>
 #include <Engine/ECS/Component/Rendering/Camera/Camera.h>
+#include <Engine/Blueprints/UI/ButtonBlueprint.h>
 #include <Engine/ECS/Component/UI/Button.h>
 #include <Engine/ECS/Component/UI/Canvas.h>
 #include <Engine/ECS/Component/UI/Image.h>
@@ -33,10 +34,8 @@ using namespace DF2D::Constants;
 
 ObjectHandle<GameObject> ExampleScene::CreateMenuButton(const ObjectHandle<GameObject>& parent, const std::string& text)
 {
-	auto buttonObject = GameObject::Instantiate<GameObject>();
+	auto buttonObject = GameObject::Instantiate<ButtonBlueprint>(text, UIAnchor::CENTER, Vector2F::Zero, Vector2F(320.0f, 56.0f));
 	buttonObject->SetParent(parent);
-	buttonObject->AddComponent<RectTransform>()->SetSizeDelta({ 320.0f, 56.0f });
-	buttonObject->AddComponent<Button>()->SetText(text);
 
 	return buttonObject;
 }

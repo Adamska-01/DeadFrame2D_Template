@@ -19,6 +19,9 @@
 /**
  * @brief Options menu showcasing the widget set and RCSS styling.
  *
+ * The page is one block on a two-column grid: a card of categories on the left, the selected
+ * category's card on the right, and a footer under both holding the save status and the actions.
+ *
  * All pages are created once and switching tabs only changes their visibility.
  * Settings are applied and saved when the player selects Save.
  */
@@ -50,7 +53,8 @@ private:
 	 */
 	bool initialTabSelected = false;
 
-	DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject> panelObject;
+	/** @brief The card every page is parented to; only the selected page is shown in it. */
+	DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject> contentCard;
 
 	std::array<DF2D::Engine::ComponentHandle<DF2D::Engine::Button>, TAB_COUNT> tabButtons;
 
@@ -71,10 +75,6 @@ private:
 	std::vector<DF2D::Core::Vector2I> availableResolutions;
 
 	DF2D::Engine::ComponentHandle<DF2D::Engine::Text> statusText;
-
-	std::string tickUnfilledTexturePath;
-
-	std::string tickFilledTexturePath;
 
 
 	/** @brief Writes the current settings to disk. */
@@ -111,19 +111,38 @@ private:
 	/** @brief A page with nothing to show yet: a single explanatory line. */
 	void BuildPlaceholderPage(const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& page, const std::string& message);
 
+	/** @brief The ruled heading that opens every page, naming the group of settings below it. */
+	void CreatePageHeading(const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& page, const std::string& heading);
+
+	/** @brief A paragraph of quiet explanatory text, as wide as the page. */
+	void CreateNote(const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& page, const std::string& message);
+
 	/** @brief One sidebar entry; selecting it switches the visible page. */
 	DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject> CreateTabButton(
 		const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& parent,
 		const std::string& text,
 		Tab tab);
 
-	/** @brief Creates a row with a label and a control area. */
+	/**
+	 * @brief One footer action.
+	 *
+	 * `classes` are added to the button as they are, which is how Save is marked as the primary one.
+	 */
+	DF2D::Engine::ComponentHandle<DF2D::Engine::Button> CreateFooterButton(
+		const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& parent,
+		const std::string& text,
+		float width,
+		const std::vector<std::string>& classes);
+
+	/**
+	 * @brief Creates a row: the setting's name over a line saying what it does, then the control area.
+	 *
+	 * The control is parented to the returned row by the caller.
+	 */
 	DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject> CreateRow(
 		const DF2D::Engine::ObjectHandle<DF2D::Engine::GameObject>& parent,
-		const std::string& label);
-
-	/** @brief Generates and registers the tick-pattern textures the volume sliders are drawn with. */
-	void GenerateVolumeTickTextures();
+		const std::string& label,
+		const std::string& description);
 
 	/**
 	 * @brief Spawns a SliderBlueprint into `row` and returns its underlying Slider for the caller's
