@@ -1,45 +1,34 @@
 /*
-	Settings scene deltas on top of theme.rcss's shared panel/button base. NieR: Automata's system
-	menu, translated to a dark palette. One selection language throughout: unselected = thin outline,
-	selected/active = solid light-on-dark fill, focus = brighter hairline. Nothing ever moves on hover.
+	Settings scene deltas, loaded after theme.rcss and example.rcss.
+
+	The cards, rows, headings, title and buttons are the ones every showcase scene uses, and the
+	controls (sliders, toggles, dropdowns, the text field) are the engine's own, so none of that is
+	restated here. What is left is what only this scene has: the category tabs.
+
+	One selection language: the current category is raised and carries the accent on its left edge;
+	everything else is quiet text that lifts on hover. Focus is a white hairline, as on every button.
 
 	box-shadow and gradients aren't supported by this render backend (RmlRenderInterface only does
 	geometry/texture/scissor/transform, no offscreen layers) -- not a style choice, a hard limit.
 */
 
-body
-{
-	background-color: #0a0a0cff;
-}
-
 /*
-	border-box, not RCSS's default content-box: RectTransform's sizeDelta is the box a component was
-	allocated, and content-box adds padding/border ON TOP of that instead of eating into it -- a 36dp
-	row's input field rendered at 52dp and spilled into the next row. `button` already gets this from
-	theme.rcss; only this scene's other widget types need it here.
+	A card whose stated size is its outer size. Layout-group padding is real padding, so without this a
+	card grows past the size it was given, to the right and downwards, and stops lining up with the
+	grid it is placed on.
 */
-input,
-select,
-textarea
+.settings-card
 {
 	box-sizing: border-box;
 }
 
-
-/* --- Panel --------------------------------------------------------------------------------------- */
-
-.panel
-{
-	border-width: 2dp;
-}
-
 /* A one-shot entrance: a quick fade/slide in, not a spring. */
-.panel-enter
+.settings-enter
 {
-	animation: 0.35s ease-out panel-enter;
+	animation: 0.35s ease-out settings-enter;
 }
 
-@keyframes panel-enter
+@keyframes settings-enter
 {
 	from
 	{
@@ -53,224 +42,83 @@ textarea
 	}
 }
 
-
-/* --- Title ----------------------------------------------------------------------------------------- */
-
-.title
-{
-	text-transform: uppercase;
-	letter-spacing: 5dp;
-}
-
-
-/* --- Rows / row labels -------------------------------------------------------------------------------- */
-
-.row-label
-{
-	color: #b8b8c0ff;
-	font-weight: bold;
-	text-transform: uppercase;
-	letter-spacing: 2dp;
-}
+/* --- Category tabs ------------------------------------------------------------------------------- */
 
 /*
-	The border-bottom hairline is the only spacing between rows -- SettingsScene sets row-to-row
-	layout spacing to zero on purpose, so this padding is the one thing doing that job, not two
-	fighting each other. Padding must be equal top/bottom too: that's what centers a row's control
-	between its own hairline and the one above it; align-items only centers the control within the
-	row, not the row's gap between neighbours. align-items: center still matters on its own -- a
-	control (24dp checkbox vs full-height slider) is often shorter than the row itself.
+	The 3dp left edge is always there, transparent, so selecting a tab recolours it instead of
+	adding width: nothing shifts.
 */
-.row
-{
-	align-items: center;
-	border-bottom: 1dp #26262aff;
-	padding-top: 12dp;
-	padding-bottom: 12dp;
-}
-
-
-/* --- Buttons ------------------------------------------------------------------------------------------ */
-
-button
-{
-	font-size: 18dp;
-}
-
-/* Bold weight is the only thing marking Save as the primary action -- it used to be a permanently
-   bright animated fill, which read as stuck "selected" even without focus. */
-button.cta
-{
-	font-weight: bold;
-}
-
-
-/* --- Page notes ------------------------------------------------------------------------------------ */
-
-.settings-note
-{
-	padding-top: 16dp;
-}
-
-
-/* --- Sidebar tabs -------------------------------------------------------------------------------------- */
-
 button.tab-button
 {
 	text-align: left;
-	padding: 10dp 16dp;
 	font-size: 16dp;
+	padding: 0dp 20dp 0dp 17dp;
+	color: #9a9aa4ff;
 	background-color: transparent;
 	border: 1dp transparent;
-	border-bottom: 1dp #26262aff;
+	border-left: 3dp transparent;
 }
 
 button.tab-button:hover
 {
-	border-bottom-color: #7a7a82ff;
+	color: #e8e8ecff;
+	background-color: #1c1c22ff;
+	border-color: transparent;
 }
 
-/* `button.tab-button`'s own border ties `button:focus` on specificity and loads after it, so it wins
-   and hides the focus ring without this: a `.tab-button`-specific `:focus` rule to outrank both. */
+/*
+	`button.tab-button` ties the engine's and theme's `button:focus` on specificity and loads after
+	them, so it wins and would hide the focus ring: a `:focus` rule specific to tabs has to outrank
+	both, and has to put the 3dp edge back, since the theme's focus rule resets every side to 2dp.
+*/
 button.tab-button:focus
 {
 	border-color: #ffffffff;
-	border-bottom-color: #ffffffff;
 	border-width: 1dp;
+	border-left-width: 3dp;
 }
 
-/* The selected category: filled solid so it reads as "current page", not just "hovered". */
+/* The selected category: raised, named in full-strength text, and marked by the accent edge. */
 button.tab-button.tab-active
 {
-	background-color: #e6e6eaff;
-	border-color: #e6e6eaff;
-	color: #101012ff;
+	color: #e8e8ecff;
+	background-color: #22222aff;
+	border-left-color: #e0a030ff;
 }
 
 button.tab-button.tab-active:hover
 {
-	border-color: #ffffffff;
+	background-color: #22222aff;
+	border-left-color: #e0a030ff;
 }
 
 button.tab-button.tab-active:focus
 {
-	border-color: #101012ff;
-	border-width: 2dp;
-}
-
-
-/* --- Sliders (volume) ------------------------------------------------------------------------------- */
-
-input.range
-{
-	height: 40dp;
-	padding: 0dp;
-}
-
-
-/* --- Toggle (checkbox, fullscreen) ------------------------------------------------------------------- */
-
-input.checkbox
-{
-	width: 22dp;
-	height: 22dp;
-	padding: 0dp;
-	background-color: transparent;
-	border: 1dp #4a4a52ff;
-	transition: border-color background-color 0.08s linear-in-out;
-}
-
-input.checkbox:hover
-{
 	border-color: #ffffffff;
+	border-left-color: #e0a030ff;
 }
 
-input.checkbox:checked
+/* Pressing inverts every other button; on a tab that would flash the whole row white. */
+button.tab-button:active
 {
-	background-color: #e6e6eaff;
-	border-color: #e6e6eaff;
+	background-color: #22222aff;
+	color: #e8e8ecff;
 }
 
-input.checkbox:focus
+/* --- Fields -------------------------------------------------------------------------------------- */
+
+/* 36dp tall here; the text sits under the top padding, so the padding is what centres it. */
+.settings-card select,
+.settings-card input.text
 {
-	border-color: #ffffffff;
-	border-width: 2dp;
+	padding-top: 8dp;
+	padding-bottom: 0dp;
 }
 
+/* --- Footer -------------------------------------------------------------------------------------- */
 
-/* --- Dropdown (resolution) -------------------------------------------------------------------------- */
-
-select
+/* Quieter than the shared buttons: this page's own text is smaller than theirs. */
+button.footer-button
 {
-	width: auto;
-	background-color: #1c1c20ff;
-	border: 1dp #4a4a52ff;
-	transition: border-color 0.08s linear-in-out;
-}
-
-select:hover
-{
-	border-color: #ffffffff;
-}
-
-select:focus
-{
-	border-color: #ffffffff;
-	border-width: 2dp;
-}
-
-select selectarrow
-{
-	background-color: #7a7a82ff;
-}
-
-select:hover selectarrow
-{
-	background-color: #ffffffff;
-}
-
-select selectbox
-{
-	background-color: #17171bff;
-	border: 1dp #4a4a52ff;
-	margin-top: 2dp;
-}
-
-select selectbox option
-{
-	border-bottom: 1dp #26262aff;
-}
-
-select selectbox option:checked
-{
-	background-color: #3a3a40ff;
-}
-
-select selectbox option:hover
-{
-	background-color: #e6e6eaff;
-	color: #101012ff;
-}
-
-
-/* --- Input field (player name) ------------------------------------------------------------------------ */
-
-input,
-textarea
-{
-	background-color: #1c1c20ff;
-	border: 1dp #4a4a52ff;
-	transition: border-color 0.08s linear-in-out;
-}
-
-input:hover,
-textarea:hover
-{
-	border-color: #7a7a82ff;
-}
-
-input:focus,
-textarea:focus
-{
-	border-color: #ffffffff;
+	font-size: 15dp;
 }

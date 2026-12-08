@@ -115,20 +115,6 @@ button.primary
 	color: #e0a030ff;
 }
 
-/*
-	A button's label sits under its top padding rather than in its middle, so one that is not the
-	theme's usual height has to say where its label goes. These keep it centred at 60dp and 52dp.
-*/
-button.primary
-{
-	padding-top: 17dp;
-}
-
-button.secondary
-{
-	padding-top: 13dp;
-}
-
 button.primary:hover
 {
 	background-color: #2a2110ff;
