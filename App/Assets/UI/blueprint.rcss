@@ -1,0 +1,22 @@
+/*
+	Blueprint scene deltas, loaded after theme.rcss and example.rcss.
+
+	The sheet itself is drawn by the scene as sprites, so that the instances can stand on it. What is
+	here is only what the sidebar adds: the composition entries, and the dropdown's label position.
+*/
+
+/* One component of the blueprint: a raised strip with the accent down its left edge. */
+.component-entry
+{
+	box-sizing: border-box;
+	background-color: #1c1c22ff;
+	border-width: 1dp;
+	border-color: #2a2a31ff;
+	border-left: 2dp #e0a030ff;
+}
+
+/* The dropdown is 32dp tall here, and its text sits under the top padding. */
+.blueprint-sidebar select
+{
+	padding-top: 6dp;
+}
