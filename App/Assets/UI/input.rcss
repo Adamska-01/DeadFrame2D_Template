@@ -1,0 +1,119 @@
+/*
+	Input showcase, loaded after theme.rcss and example.rcss.
+
+	A control is a box with three looks: at rest, "on" while it is down, and "used" once it has been,
+	so what has already been tried stays outlined. Lighting up is instant; fading out is not.
+*/
+
+.device-panel
+{
+	background-color: #16161aff;
+	border: 1dp #33333dff;
+}
+
+.key,
+.pad-button,
+.pad-face,
+.mouse-left,
+.mouse-right,
+.mouse-wheel,
+.mouse-side,
+.mouse-notch,
+.stick
+{
+	box-sizing: border-box;
+	background-color: #22222aff;
+	border: 1dp #4a4a52ff;
+	border-radius: 6dp;
+	color: #c8c8d0ff;
+	transition: background-color border-color 0.35s cubic-out;
+}
+
+.pad-face { border-radius: 17dp; }
+.stick { border-radius: 22dp; background-color: #3a3a44ff; }
+.mouse-left { border-radius: 40dp 6dp 6dp 6dp; }
+.mouse-right { border-radius: 6dp 40dp 6dp 6dp; }
+.mouse-wheel { border-radius: 8dp; }
+.mouse-notch { border: 0dp; background-color: #00000000; }
+
+.key.used,
+.pad-button.used,
+.pad-face.used,
+.mouse-left.used,
+.mouse-right.used,
+.mouse-wheel.used,
+.mouse-side.used,
+.stick.used
+{
+	border-color: #8a6422ff;
+}
+
+.key.on,
+.pad-button.on,
+.pad-face.on,
+.mouse-left.on,
+.mouse-right.on,
+.mouse-wheel.on,
+.mouse-side.on,
+.mouse-notch.on,
+.stick.on
+{
+	background-color: #e0a030ff;
+	border-color: #ffd27aff;
+	color: #16161aff;
+	transition: none;
+}
+
+.mouse-body
+{
+	background-color: #1c1c22ff;
+	border: 1dp #4a4a52ff;
+	border-radius: 70dp;
+}
+
+.pad-body
+{
+	background-color: #1c1c22ff;
+	border: 1dp #4a4a52ff;
+	border-radius: 80dp;
+}
+
+.well
+{
+	background-color: #0e0f13ff;
+	border-radius: 46dp;
+}
+
+.knob
+{
+	background-color: #5ac8faff;
+	border-radius: 7dp;
+}
+
+.trigger-fill
+{
+	background-color: #e0a030ff;
+	border-radius: 2dp;
+}
+
+.discovery
+{
+	box-sizing: border-box;
+	background-color: #16161acc;
+	border: 1dp #33333dff;
+	border-radius: 6dp;
+	color: #c8c8d0ff;
+	transition: background-color border-color 0.5s cubic-out;
+}
+
+.discovery.used
+{
+	border-color: #e0a030ff;
+	color: #e0a030ff;
+}
+
+.discovery.on
+{
+	background-color: #4a3614ff;
+	transition: none;
+}
