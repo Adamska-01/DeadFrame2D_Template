@@ -1,8 +1,8 @@
 /*
 	Input showcase, loaded after theme.rcss and example.rcss.
 
-	A control is a box with three looks: at rest, "on" while it is down, and "used" once it has been,
-	so what has already been tried stays outlined. Lighting up is instant; fading out is not.
+	A control is a box with two looks: at rest, and "on" while it is down.
+	Lighting up is instant; fading out is not.
 */
 
 .device-panel
@@ -31,22 +31,12 @@
 
 .pad-face { border-radius: 17dp; }
 .stick { border-radius: 22dp; background-color: #3a3a44ff; }
-.mouse-left { border-radius: 40dp 6dp 6dp 6dp; }
-.mouse-right { border-radius: 6dp 40dp 6dp 6dp; }
+/* Outer top corners are the body's radius less the inset between them, so the two curves run parallel */
+.mouse-left { border-radius: 49dp 6dp 8dp 14dp; }
+.mouse-right { border-radius: 6dp 49dp 14dp 8dp; }
 .mouse-wheel { border-radius: 8dp; }
-.mouse-notch { border: 0dp; background-color: #00000000; }
-
-.key.used,
-.pad-button.used,
-.pad-face.used,
-.mouse-left.used,
-.mouse-right.used,
-.mouse-wheel.used,
-.mouse-side.used,
-.stick.used
-{
-	border-color: #8a6422ff;
-}
+.mouse-side { border-radius: 4dp 1dp 1dp 4dp; }
+.mouse-notch { border: 0dp; border-radius: 4dp; background-color: #00000000; }
 
 .key.on,
 .pad-button.on,
@@ -68,7 +58,7 @@
 {
 	background-color: #1c1c22ff;
 	border: 1dp #4a4a52ff;
-	border-radius: 70dp;
+	border-radius: 56dp 56dp 64dp 64dp;
 }
 
 .pad-body
