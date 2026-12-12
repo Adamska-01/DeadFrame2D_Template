@@ -80,10 +80,17 @@
 	border-radius: 7dp;
 }
 
+/* The track and what fills it share the corner radius of the LB/RB buttons, so the fill matches its track */
+.trigger-well
+{
+	background-color: #0e0f13ff;
+	border-radius: 6dp;
+}
+
 .trigger-fill
 {
 	background-color: #e0a030ff;
-	border-radius: 2dp;
+	border-radius: 6dp;
 }
 
 .discovery
