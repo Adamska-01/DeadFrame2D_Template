@@ -1,0 +1,140 @@
+{
+	// Added to the engine's own InputControls.json when the application starts, so the Input showcase
+	// can have actions of its own without touching the engine's defaults. Movement, looking and the
+	// pointer position come from the engine's "Default" map.
+	"actionMaps": [
+		{
+			"name": "Playground",
+			"actions": [
+				{
+					"name": "Fire",
+					"type": "Button",
+					"valueType": "Bool"
+				},
+				{
+					// Fires along the direction the right stick is aiming
+					"name": "FireAimed",
+					"type": "Button",
+					"valueType": "Bool"
+				},
+				{
+					"name": "Pulse",
+					"type": "Button",
+					"valueType": "Bool"
+				},
+				{
+					// 0 to 1: Shift is all or nothing, the trigger is as far as it is squeezed
+					"name": "Boost",
+					"type": "Value",
+					"valueType": "Float"
+				},
+				{
+					// How hard the left trigger is held, used to grab the orb with a controller
+					"name": "Grip",
+					"type": "Value",
+					"valueType": "Float"
+				}
+			],
+			"bindings": [
+				/* FIRE */
+				{
+					"name": "Fire_Mouse",
+					"action": "Fire",
+					"input": {
+						"inputDeviceType": "Mouse",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "Left"
+					}
+				},
+
+				{
+					"name": "FireAimed_Controller",
+					"action": "FireAimed",
+					"input": {
+						"inputDeviceType": "Controller",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "RightShoulder"
+					}
+				},
+
+				/* PULSE */
+				{
+					"name": "Pulse_Keyboard",
+					"action": "Pulse",
+					"input": {
+						"inputDeviceType": "Keyboard",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "Space"
+					}
+				},
+				{
+					"name": "Pulse_Mouse",
+					"action": "Pulse",
+					"input": {
+						"inputDeviceType": "Mouse",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "Right"
+					}
+				},
+				{
+					"name": "Pulse_Controller",
+					"action": "Pulse",
+					"input": {
+						"inputDeviceType": "Controller",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "A"
+					}
+				},
+
+				/* BOOST */
+				{
+					"name": "Boost_LeftShift",
+					"action": "Boost",
+					"input": {
+						"inputDeviceType": "Keyboard",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "LShift"
+					}
+				},
+				{
+					"name": "Boost_RightShift",
+					"action": "Boost",
+					"input": {
+						"inputDeviceType": "Keyboard",
+						"bindingType": "Simple",
+						"controlType": "Digital",
+						"value": "RShift"
+					}
+				},
+				{
+					"name": "Boost_RightTrigger",
+					"action": "Boost",
+					"input": {
+						"inputDeviceType": "Controller",
+						"bindingType": "Simple",
+						"controlType": "Analog",
+						"value": "RightTrigger"
+					}
+				},
+
+				/* GRIP */
+				{
+					"name": "Grip_LeftTrigger",
+					"action": "Grip",
+					"input": {
+						"inputDeviceType": "Controller",
+						"bindingType": "Simple",
+						"controlType": "Analog",
+						"value": "LeftTrigger"
+					}
+				}
+			]
+		}
+	]
+}
