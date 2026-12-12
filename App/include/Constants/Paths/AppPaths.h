@@ -27,5 +27,7 @@ namespace Constants::Paths
 		inline constexpr std::string_view PARTICLES_STYLESHEET = "App/Assets/UI/particles.rcss";
 
 		inline constexpr std::string_view MENU_STYLESHEET = "App/Assets/UI/menu.rcss";
+
+		inline constexpr std::string_view INPUT_STYLESHEET = "App/Assets/UI/input.rcss";
 	}
 }
