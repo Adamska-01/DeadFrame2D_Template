@@ -31,5 +31,7 @@ namespace Constants::Paths
 		inline constexpr std::string_view INPUT_STYLESHEET = "App/Assets/UI/input.rcss";
 
 		inline constexpr std::string_view PLAYGROUND_CONTROLS = "App/Assets/Input/PlaygroundControls.json";
+
+		inline constexpr std::string_view PARTICLE_DOT = "App/Assets/Particles/dot.png";
 	}
 }
