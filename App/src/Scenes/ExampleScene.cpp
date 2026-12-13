@@ -3,6 +3,7 @@
 #include "Data/PlayerSettingsIO.h"
 #include "Scenes/BlueprintShowcaseScene.h"
 #include "Scenes/ExampleScene.h"
+#include "Scenes/InputShowcaseScene.h"
 #include "Scenes/ParticleShowcaseScene.h"
 #include "Scenes/PhysicsShowcaseScene.h"
 #include "Scenes/SettingsScene.h"
@@ -142,6 +143,24 @@ namespace
 				color.a = static_cast<uint8_t>(coverage * 255.0f);
 
 				PutPixel(pixels, BODY_SIZE, x, y, color);
+			}
+		}
+
+		return pixels;
+	}
+
+	/** @brief A key cap for the input preview, amber while held. */
+	std::vector<uint8_t> BuildKeyPixels(bool isLit)
+	{
+		std::vector<uint8_t> pixels(static_cast<size_t>(BODY_SIZE) * BODY_SIZE * 4, 0);
+
+		for (auto y = 0; y < BODY_SIZE; ++y)
+		{
+			for (auto x = 0; x < BODY_SIZE; ++x)
+			{
+				auto isBorder = x < 2 || y < 2 || x >= BODY_SIZE - 2 || y >= BODY_SIZE - 2;
+
+				PutPixel(pixels, BODY_SIZE, x, y, isLit ? ACCENT_COLOR : isBorder ? FLOOR_COLOR : BOX_COLOR);
 			}
 		}
 
@@ -354,6 +373,99 @@ void ExampleScene::CreateShowcases()
 			auto floorY = height - static_cast<int>(FLOOR_INSET);
 
 			return y >= floorY && y < floorY + 3 ? FLOOR_COLOR : WINDOW_COLOR;
+		}
+	});
+
+	// --- Input: an orb steered round a square by four keys that light as they would be held ---
+	std::string keyTexture;
+	std::string litKeyTexture;
+	std::string orbTexture;
+
+	if (auto* textureManager = SceneManager::GetCoreContext().textureManager; textureManager != nullptr)
+	{
+		keyTexture = textureManager->RegisterGeneratedTexture(BuildKeyPixels(false), Vector2I(BODY_SIZE, BODY_SIZE));
+		litKeyTexture = textureManager->RegisterGeneratedTexture(BuildKeyPixels(true), Vector2I(BODY_SIZE, BODY_SIZE));
+		orbTexture = textureManager->RegisterGeneratedTexture(BuildBodyPixels(true), Vector2I(BODY_SIZE, BODY_SIZE));
+	}
+
+	showcases.push_back(Showcase
+	{
+		.name = "Input",
+		.description = "Keyboard, mouse and controller in one playground.",
+		.open = []() { SceneManager::LoadScene<InputShowcaseScene>(); },
+		.preview = [keyTexture, litKeyTexture, orbTexture](const ObjectHandle<GameObject>& root, const Area& area) -> PreviewUpdate
+		{
+			auto createSprite = [&root](const std::string& texture, const Vector2F& position)
+			{
+				auto sprite = CreatePreviewObject(root, position)->AddComponent<SpriteRenderer>(texture);
+				sprite->SetDrawSize(Vector2I(BODY_SIZE, BODY_SIZE));
+
+				return sprite;
+			};
+
+			// Keys in the order the orb uses them: up, right, down, left
+			auto keyboard = Vector2F(area.left + area.width * 0.25f, area.top + area.height * 0.55f);
+			auto step = BODY_SIZE * 1.15f;
+
+			std::vector<ComponentHandle<SpriteRenderer>> keys
+			{
+				createSprite(keyTexture, keyboard + Vector2F(0.0f, -step)),
+				createSprite(keyTexture, keyboard + Vector2F(step, 0.0f)),
+				createSprite(keyTexture, keyboard),
+				createSprite(keyTexture, keyboard + Vector2F(-step, 0.0f))
+			};
+
+			auto center = Vector2F(area.left + area.width * 0.67f, area.top + area.height * 0.5f);
+			auto reach = area.height * 0.25f;
+			auto orb = createSprite(orbTexture, center + Vector2F(-reach, reach))->GetGameObject();
+
+			auto trail = ParticlePresets::Fire(PARTICLE_TEXTURE);
+			trail.shapeSize = Vector2F::Zero;
+			trail.gravity = Vector2F::Zero;
+			trail.startSpeedMin = 0.0f;
+			trail.startSpeedMax = 12.0f;
+			trail.startSizeMin = 18.0f;
+			trail.startSizeMax = 26.0f;
+			trail.emissionRate = 60.0f;
+			trail.maxParticles = 200;
+
+			auto emitter = CreatePreviewObject(root, center + Vector2F(-reach, reach))->AddComponent<ParticleEmitter>(trail)->GetGameObject();
+
+			return [keys, orb, emitter, center, reach, keyTexture, litKeyTexture, time = 0.0f, held = -1](float deltaTime) mutable
+			{
+				constexpr float SIDE_SECONDS = 0.9f;
+
+				time = std::fmod(time + deltaTime, SIDE_SECONDS * 4.0f);
+
+				auto side = static_cast<int>(time / SIDE_SECONDS) % 4;
+				auto along = time / SIDE_SECONDS - side;
+				along = along * along * (3.0f - 2.0f * along);
+
+				// Corners in turn, starting bottom left so the first move is up
+				const Vector2F corners[] = { { -1.0f, 1.0f }, { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f } };
+				auto position = center + (corners[side] + (corners[(side + 1) % 4] - corners[side]) * along) * reach;
+
+				if (orb != nullptr)
+					orb->GetTransform()->SetWorldPosition(position);
+
+				if (emitter != nullptr)
+					emitter->GetTransform()->SetWorldPosition(position);
+
+				if (side == held)
+					return;
+
+				held = side;
+
+				for (auto i = 0; i < static_cast<int>(keys.size()); ++i)
+				{
+					if (keys[i] != nullptr)
+						keys[i]->LoadSprite(i == side ? litKeyTexture : keyTexture);
+				}
+			};
+		},
+		.paint = [](int x, int y, int, int)
+		{
+			return x % 36 < 2 && y % 36 < 2 ? EDGE_COLOR : WINDOW_COLOR;
 		}
 	});
 
@@ -677,8 +789,11 @@ void ExampleScene::Update(float deltaTime)
 	lastFocused = focused;
 
 	if (wanted >= 0)
+	{
 		Select(wanted);
-
+	}
 	if (previewUpdate)
+	{
 		previewUpdate(deltaTime);
+	}
 }
