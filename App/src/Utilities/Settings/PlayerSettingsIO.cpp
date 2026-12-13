@@ -1,5 +1,5 @@
 #include "Constants/Paths/AppPaths.h"
-#include "Data/PlayerSettingsIO.h"
+#include "Utilities/Settings/PlayerSettingsIO.h"
 #include <Core/Context/Systems/Audio/AudioManager.h>
 #include <Core/Context/Systems/Rendering/Renderer.h>
 #include <Core/Context/Systems/Window/Window.h>
@@ -55,7 +55,7 @@ namespace PlayerSettingsIO
 
 		auto resolution = Vector2I(value.resolutionWidth, value.resolutionHeight);
 
-		// Keep the window and render target at the same resolution.
+		// Window and render target stay the same size
 		coreCtx.window->SetResolution(resolution);
 		coreCtx.renderer->SetResolutionTarget(resolution);
 	}
