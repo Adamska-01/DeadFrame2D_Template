@@ -5,11 +5,7 @@
 #include <Engine/ECS/Entity/Object/Core/GameObject.h>
 
 
-/**
- * @brief A reusable blueprint bundling a sprite with its motion component.
- *
- * The motion component is exposed so scenes can configure the instance at runtime.
- */
+/** @brief A sprite together with the component that swings it. */
 class ExampleBlueprint : public DF2D::Engine::GameObject
 {
 private:
