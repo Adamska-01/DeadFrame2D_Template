@@ -17,8 +17,7 @@
  * `-- ExampleBlueprint    (SpriteRenderer, ExampleComponent)
  * @endcode
  *
- * Moving or hiding the station moves or hides all of it. Its two labels are UI, so they belong to the
- * canvas instead and are kept in step by the guide.
+  * The labels are UI, so they sit on the canvas and the guide moves them.
  */
 class SwingStationBlueprint : public DF2D::Engine::GameObject
 {
