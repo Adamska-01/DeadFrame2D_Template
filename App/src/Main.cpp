@@ -1,7 +1,6 @@
 #include "Application.h"
 #include <Utilities/IO/FileSystem/PathMountResolver.h>
-// SDL.h includes SDL_main.h, which maps main() to SDL_main on platforms that use a different
-// entry point. This is required for the Windows windowed build to link correctly with SDL2main.
+// SDL.h renames main() to SDL_main on some platforms. Windows builds need it to link with SDL2main.
 #include <SDL.h>
 
 

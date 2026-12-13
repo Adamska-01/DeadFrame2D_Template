@@ -1,7 +1,7 @@
 #include "Application.h"
 #include "Constants/Paths/AppPaths.h"
-#include "Data/PlayerSettingsIO.h"
 #include "Scenes/ExampleScene.h"
+#include "Utilities/Settings/PlayerSettingsIO.h"
 #include <Core/Context/SystemInitializer.h>
 #include <Core/Context/Systems/Window/Window.h>
 #include <Models/Input/ActionMap/InputActionMapBucket.h>
@@ -16,7 +16,7 @@ using namespace DF2D::Utilities;
 
 namespace
 {
-	// The engine's own configuration, with this application's changes layered on top
+	// Engine config first, then this app's overrides
 	SystemConfig MakeConfig()
 	{
 		auto config = SystemConfig::LoadEngineDefaults();
@@ -34,8 +34,7 @@ Application::Application()
 	auto coreCtx = systemInitializer->GetCoreContext();
 	coreCtx.window->SetWindowTitle("DeadFrame2D Template");
 
-	// Applied here, not just when the Settings scene opens, so a saved fullscreen/volume/resolution
-	// choice takes effect the moment the game boots.
+	// So saved settings apply at startup, not only once the Settings screen opens
 	PlayerSettingsIO::Apply(coreCtx, PlayerSettingsIO::Load());
 
 	SceneManager::LoadScene<ExampleScene>();
