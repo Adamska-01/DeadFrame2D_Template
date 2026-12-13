@@ -1,7 +1,7 @@
 #pragma once
 
 
-/** @brief The main menu's page, in canvas units, laid out for a 1080 high canvas and centred on any other. */
+/** @brief Main menu layout, in canvas units for a 1080 high canvas. */
 namespace Constants::MenuLayout
 {
 	inline constexpr float PAGE_HEIGHT = 1080.0f;

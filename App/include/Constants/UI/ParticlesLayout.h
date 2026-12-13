@@ -2,7 +2,7 @@
 #include <cstddef>
 
 
-/** @brief The Particle showcase's page, in canvas units. */
+/** @brief Particle showcase layout, in canvas units. */
 namespace Constants::ParticlesLayout
 {
 	inline constexpr size_t PRESET_COUNT = 5;

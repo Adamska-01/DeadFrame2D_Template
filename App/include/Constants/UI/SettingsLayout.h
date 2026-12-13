@@ -2,9 +2,9 @@
 
 
 /**
- * @brief The Settings page, in canvas units: a title, two cards side by side, then a footer.
+ * @brief Settings page layout, in canvas units.
  *
- * One gap (GRID_GAP) separates all three bands and the two columns.
+ * GRID_GAP is the only gap between its parts.
  */
 namespace Constants::SettingsLayout
 {
@@ -12,13 +12,13 @@ namespace Constants::SettingsLayout
 
 	inline constexpr float GRID_GAP = 32.0f;
 
-	/** @brief The `.card` hairline. Cards are border-box, so it comes out of their stated size. */
+	/** @brief Card border width. It counts inside the card's size. */
 	inline constexpr float CARD_BORDER = 1.0f;
 
 	/** @brief The category card. */
 	inline constexpr float SIDEBAR_WIDTH = 320.0f;
 
-	/** @brief Set on its own, not from the tabs, so the cards can be tall without the tabs stretching. */
+	/** @brief Set apart from the tabs, so a tall card does not stretch them. */
 	inline constexpr float BODY_HEIGHT = 600.0f;
 
 	inline constexpr float CONTENT_CARD_WIDTH = SHELL_WIDTH - SIDEBAR_WIDTH - GRID_GAP;

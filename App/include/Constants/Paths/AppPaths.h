@@ -2,9 +2,6 @@
 #include <string_view>
 
 
-/**
- * @brief App-level paths.
- */
 namespace Constants::Paths
 {
 	namespace Folders

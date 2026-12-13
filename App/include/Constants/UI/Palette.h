@@ -2,7 +2,7 @@
 #include <Core/Math/Color.h>
 
 
-/** @brief The colours every screen of the application shares. */
+/** @brief Colours shared by all screens. */
 namespace Constants::Palette
 {
 	inline constexpr DF2D::Core::Color TEXT_COLOR{ 0xe8, 0xe8, 0xec, 255 };
