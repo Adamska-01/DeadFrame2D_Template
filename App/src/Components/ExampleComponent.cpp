@@ -1,4 +1,6 @@
 #include "Components/ExampleComponent.h"
+#include <cmath>
+#include <Constants/MathConstants.h>
 #include <Engine/ECS/Component/Transform.h>
 #include <Engine/ECS/Entity/Object/Core/GameObject.h>
 #include <Utilities/Debugging/Guards.h>
@@ -39,13 +41,12 @@ void ExampleComponent::Update(float deltaTime)
 
 	auto offset = std::sin(timeAccumulator * MathConstants::PI_f * frequency + phase) * amplitude;
 
-	// Keep the X position fixed so instances remain aligned while moving along the wave.
+	// X stays put, so instances remain aligned
 	transform->SetLocalPosition(Vector2F(initialPosition.x, initialPosition.y + offset));
 }
 
 void ExampleComponent::Draw()
 {
-
 }
 
 void ExampleComponent::SetAmplitude(float value)

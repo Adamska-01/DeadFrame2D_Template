@@ -1,10 +1,10 @@
 #include "Components/Input/HoldToExitComponent.h"
 #include "Scenes/ExampleScene.h"
+#include "Utilities/Input/DeviceUtils.h"
 #include <algorithm>
 #include <Core/Context/Systems/Input/Devices/Abstractions/IInputDeviceProvider.h>
 #include <Core/Context/Systems/Input/Devices/DeviceTypes/ControllerInputDevice.h>
 #include <Core/Context/Systems/Input/Devices/DeviceTypes/KeyboardInputDevice.h>
-#include <Core/Context/Systems/Input/Input.h>
 #include <Data/Systems/UI/UIStyleProperty.h>
 #include <Engine/ECS/System/Scene/SceneManager.h>
 
@@ -33,12 +33,12 @@ HoldToExitComponent::HoldToExitComponent(
 
 void HoldToExitComponent::Init()
 {
-	devices = &InputView::GetDevices(*this);
+	devices = &DeviceUtils::GetDevices(*this);
 }
 
 void HoldToExitComponent::Update(float deltaTime)
 {
-	// Done here rather than when the button is made: the button sets this itself as its element appears
+	// Set here because the button overwrites it while being created
 	if (!hasLeftFocusOrder && backButton != nullptr)
 	{
 		backButton->SetStyleProperty(UIStyleProperty::TAB_INDEX, "none");
@@ -51,15 +51,15 @@ void HoldToExitComponent::Update(float deltaTime)
 	auto isHolding = escape.pressed || escape.held
 		|| (controller != nullptr && controller->GetButtonState(ControllerButtonCode::B).held);
 
-	auto previous = held;
-	held = isHolding ? held + deltaTime : 0.0f;
+	auto previousTime = heldTime;
+	heldTime = isHolding ? heldTime + deltaTime : 0.0f;
 
-	if (held != previous && fill != nullptr)
+	if (heldTime != previousTime && fill != nullptr)
 	{
-		fill->SetSizeDelta({ fillWidth * std::min(held / HOLD_SECONDS, 1.0f), fill->GetSizeDelta().y });
+		fill->SetSizeDelta({ fillWidth * std::min(heldTime / HOLD_SECONDS, 1.0f), fill->GetSizeDelta().y });
 	}
 
-	if (held >= HOLD_SECONDS && previous < HOLD_SECONDS)
+	if (heldTime >= HOLD_SECONDS && previousTime < HOLD_SECONDS)
 	{
 		SceneManager::LoadScene<ExampleScene>();
 	}

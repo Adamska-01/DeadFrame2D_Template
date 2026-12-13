@@ -18,7 +18,7 @@ class ExampleComponent : public DF2D::Engine::GameComponent
 private:
 	DF2D::Engine::ComponentHandle<DF2D::Engine::Transform> transform;
 
-	/** @brief Local position the object swings around: whoever parents it decides where that is. */
+	/** @brief Centre of the swing, relative to the parent. */
 	DF2D::Core::Vector2F initialPosition;
 
 	float timeAccumulator;
@@ -29,7 +29,7 @@ private:
 
 	float rotationSpeed;
 
-	/** @brief Where in its swing the object starts, so several of them do not move as one. */
+	/** @brief Starting point in the swing, so instances don't move in step. */
 	float phase;
 
 
@@ -48,13 +48,13 @@ public:
 	virtual void Draw() override;
 
 
-	/** @brief How far the object swings to either side of where it started, in local units. */
+	/** @brief How far it swings to each side. */
 	void SetAmplitude(float value);
 
-	/** @brief How many swings it makes per second. */
+	/** @brief Swings per second. */
 	void SetFrequency(float value);
 
-	/** @brief Degrees per second, signed: a negative value spins the other way. */
+	/** @brief Degrees per second. Negative spins the other way. */
 	void SetRotationSpeed(float value);
 
 	float GetAmplitude() const;

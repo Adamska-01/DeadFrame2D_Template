@@ -1,4 +1,7 @@
 #include "Components/Input/ControllerViewComponent.h"
+#include "Constants/UI/Palette.h"
+#include "Utilities/Input/DeviceUtils.h"
+#include "Utilities/UI/UIFactory.h"
 #include <cmath>
 #include <Core/Context/Systems/Input/Devices/Abstractions/IInputDeviceProvider.h>
 #include <Core/Context/Systems/Input/Devices/DeviceTypes/ControllerInputDevice.h>
@@ -6,111 +9,124 @@
 
 using namespace DF2D::Core;
 using namespace DF2D::Engine;
-using Button = DF2D::Models::ControllerButtonCode;
+using namespace Constants::Palette;
+using PadButton = DF2D::Models::ControllerButtonCode;
 using Axis = DF2D::Models::ControllerAxisCode;
 
 
 namespace
 {
 	constexpr float PAD_WIDTH = 420.0f;
+
 	constexpr float TRIGGER_WIDTH = 96.0f;
+
+	constexpr float TRIGGER_HEIGHT = 16.0f;
+
+	/** @brief Distance from the pad's sides to the triggers and shoulder buttons. */
+	constexpr float SHOULDER_INSET = 36.0f;
+
 	constexpr float STICK_SIZE = 82.0f;
+
 	constexpr float KNOB_SIZE = 44.0f;
+
+	constexpr float STICK_TRAVEL = (STICK_SIZE - KNOB_SIZE) * 0.5f;
+
 	constexpr float FACE_SIZE = 34.0f;
 }
 
 
-void ControllerViewComponent::Build(float width, float top)
+void ControllerViewComponent::BuildTriggers(const Vector2F& origin)
 {
 	auto self = GetGameObject();
-	auto left = (width - PAD_WIDTH) * 0.5f;
-	auto at = [left, top](float x, float y) { return Vector2F(left + x, top + y); };
 
-	InputView::CreateBox(self, at(0.0f, 56.0f), { PAD_WIDTH, 210.0f }, "pad-body");
-
-	auto addButton = [&](Button code, const Vector2F& position, const Vector2F& size, const char* className, const char* label)
-	{
-		auto box = InputView::CreateBox(self, position, size, className);
-
-		if (label != nullptr)
-		{
-			InputView::CreateLabel(box->GetGameObject(), label, { 0.0f, size.y * 0.5f - 10.0f }, { size.x - 2.0f, 18.0f }, 14.0f);
-		}
-
-		buttons.emplace_back(code, InputView::Lamp{ box });
-	};
-
-	// Triggers fill from the left as they are squeezed
+	// Triggers fill left to right
 	for (auto i = 0; i < 2; ++i)
 	{
-		auto x = i == 0 ? 36.0f : PAD_WIDTH - 36.0f - TRIGGER_WIDTH;
+		auto isLeft = i == 0;
+		auto x = isLeft ? SHOULDER_INSET : PAD_WIDTH - SHOULDER_INSET - TRIGGER_WIDTH;
+		auto position = origin + Vector2F(x, 0.0f);
+		auto labelX = x + (isLeft ? -34.0f : TRIGGER_WIDTH + 6.0f);
 
-		InputView::CreateBox(self, at(x, 0.0f), { TRIGGER_WIDTH, 16.0f }, "trigger-well");
+		UIFactory::CreateBox(self, position, { TRIGGER_WIDTH, TRIGGER_HEIGHT }, "trigger-well");
 
-		triggers[i].axis = i == 0 ? Axis::LEFT_TRIGGER : Axis::RIGHT_TRIGGER;
-		triggers[i].fill = InputView::CreateBox(self, at(x, 0.0f), { 0.0f, 16.0f }, "trigger-fill");
+		triggers[i].axis = isLeft ? Axis::LEFT_TRIGGER : Axis::RIGHT_TRIGGER;
+		triggers[i].fill = UIFactory::CreateBox(self, position, { 0.0f, TRIGGER_HEIGHT }, "trigger-fill");
 
-		InputView::CreateLabel(self, i == 0 ? "LT" : "RT", at(x + (i == 0 ? -34.0f : TRIGGER_WIDTH + 6.0f), -1.0f),
-			{ 28.0f, 18.0f }, 14.0f, InputView::DIM_COLOR);
+		UIFactory::CreateLabel(self, isLeft ? "LT" : "RT", origin + Vector2F(labelX, -1.0f),
+			{ 28.0f, 18.0f }, 14.0f, DIM_COLOR);
 	}
+}
 
-	addButton(Button::LEFT_SHOULDER, at(36.0f, 24.0f), { TRIGGER_WIDTH, 24.0f }, "pad-button", "LB");
-	addButton(Button::RIGHT_SHOULDER, at(PAD_WIDTH - 36.0f - TRIGGER_WIDTH, 24.0f), { TRIGGER_WIDTH, 24.0f }, "pad-button", "RB");
+void ControllerViewComponent::BuildSticks(const Vector2F& origin)
+{
+	auto self = GetGameObject();
 
-	auto addStick = [&](int index, Axis horizontal, Axis vertical, Button click, float x, float y)
+	auto addStick = [&](int index, Axis horizontal, Axis vertical, PadButton click, const Vector2F& offset)
 	{
-		InputView::CreateBox(self, at(x, y), { STICK_SIZE, STICK_SIZE }, "well");
+		auto position = origin + offset;
+		auto rest = position + Vector2F(STICK_TRAVEL, STICK_TRAVEL);
 
-		auto rest = at(x + (STICK_SIZE - KNOB_SIZE) * 0.5f, y + (STICK_SIZE - KNOB_SIZE) * 0.5f);
+		UIFactory::CreateBox(self, position, { STICK_SIZE, STICK_SIZE }, "well");
 
-		sticks[index] = Stick
+		sticks[index] = StickView
 		{
 			.horizontal = horizontal,
 			.vertical = vertical,
-			.knob = InputView::Lamp{ InputView::CreateBox(self, rest, { KNOB_SIZE, KNOB_SIZE }, "stick") },
+			.knob = Lamp{ UIFactory::CreateBox(self, rest, { KNOB_SIZE, KNOB_SIZE }, "stick") },
 			.click = click,
 			.rest = rest,
 			.shown = rest
 		};
 	};
 
-	addStick(0, Axis::LEFT_STICK_X, Axis::LEFT_STICK_Y, Button::LEFT_STICK, 34.0f, 78.0f);
-	addStick(1, Axis::RIGHT_STICK_X, Axis::RIGHT_STICK_Y, Button::RIGHT_STICK, 238.0f, 164.0f);
-
-	// D-pad
-	addButton(Button::DPAD_UP, at(127.0f, 166.0f), { 28.0f, 30.0f }, "pad-button", nullptr);
-	addButton(Button::DPAD_DOWN, at(127.0f, 222.0f), { 28.0f, 30.0f }, "pad-button", nullptr);
-	addButton(Button::DPAD_LEFT, at(99.0f, 195.0f), { 30.0f, 28.0f }, "pad-button", nullptr);
-	addButton(Button::DPAD_RIGHT, at(153.0f, 195.0f), { 30.0f, 28.0f }, "pad-button", nullptr);
-
-	// Face buttons, in a diamond
-	addButton(Button::Y, at(330.0f, 76.0f), { FACE_SIZE, FACE_SIZE }, "pad-face", "Y");
-	addButton(Button::X, at(296.0f, 108.0f), { FACE_SIZE, FACE_SIZE }, "pad-face", "X");
-	addButton(Button::B, at(364.0f, 108.0f), { FACE_SIZE, FACE_SIZE }, "pad-face", "B");
-	addButton(Button::A, at(330.0f, 140.0f), { FACE_SIZE, FACE_SIZE }, "pad-face", "A");
-
-	addButton(Button::BACK, at(150.0f, 108.0f), { 36.0f, 18.0f }, "pad-button", nullptr);
-	addButton(Button::GUIDE, at(196.0f, 76.0f), { 28.0f, 28.0f }, "pad-face", nullptr);
-	addButton(Button::START, at(234.0f, 108.0f), { 36.0f, 18.0f }, "pad-button", nullptr);
-
-	status = InputView::CreateLabel(self, "", { 8.0f, top + 280.0f }, { width - 16.0f, 20.0f }, 14.0f, InputView::DIM_COLOR);
+	addStick(0, Axis::LEFT_STICK_X, Axis::LEFT_STICK_Y, PadButton::LEFT_STICK, { 34.0f, 78.0f });
+	addStick(1, Axis::RIGHT_STICK_X, Axis::RIGHT_STICK_Y, PadButton::RIGHT_STICK, { 238.0f, 164.0f });
 }
 
-void ControllerViewComponent::Init()
+void ControllerViewComponent::BuildButtons(const Vector2F& origin)
 {
-	devices = &InputView::GetDevices(*this);
+	auto self = GetGameObject();
+
+	auto addButton = [&](PadButton code, const Vector2F& offset, const Vector2F& size, const char* className, const char* label)
+	{
+		auto box = UIFactory::CreateBox(self, origin + offset, size, className);
+
+		if (label != nullptr)
+		{
+			UIFactory::CreateLabel(box->GetGameObject(), label, { 0.0f, size.y * 0.5f - 10.0f }, { size.x - 2.0f, 18.0f }, 14.0f);
+		}
+
+		buttons.emplace_back(code, Lamp{ box });
+	};
+
+	addButton(PadButton::LEFT_SHOULDER, { SHOULDER_INSET, 24.0f }, { TRIGGER_WIDTH, 24.0f }, "pad-button", "LB");
+	addButton(PadButton::RIGHT_SHOULDER, { PAD_WIDTH - SHOULDER_INSET - TRIGGER_WIDTH, 24.0f }, { TRIGGER_WIDTH, 24.0f }, "pad-button", "RB");
+
+	addButton(PadButton::DPAD_UP, { 127.0f, 166.0f }, { 28.0f, 30.0f }, "pad-button", nullptr);
+	addButton(PadButton::DPAD_DOWN, { 127.0f, 222.0f }, { 28.0f, 30.0f }, "pad-button", nullptr);
+	addButton(PadButton::DPAD_LEFT, { 99.0f, 195.0f }, { 30.0f, 28.0f }, "pad-button", nullptr);
+	addButton(PadButton::DPAD_RIGHT, { 153.0f, 195.0f }, { 30.0f, 28.0f }, "pad-button", nullptr);
+
+	addButton(PadButton::Y, { 330.0f, 76.0f }, { FACE_SIZE, FACE_SIZE }, "pad-face", "Y");
+	addButton(PadButton::X, { 296.0f, 108.0f }, { FACE_SIZE, FACE_SIZE }, "pad-face", "X");
+	addButton(PadButton::B, { 364.0f, 108.0f }, { FACE_SIZE, FACE_SIZE }, "pad-face", "B");
+	addButton(PadButton::A, { 330.0f, 140.0f }, { FACE_SIZE, FACE_SIZE }, "pad-face", "A");
+
+	addButton(PadButton::BACK, { 150.0f, 108.0f }, { 36.0f, 18.0f }, "pad-button", nullptr);
+	addButton(PadButton::GUIDE, { 196.0f, 76.0f }, { 28.0f, 28.0f }, "pad-face", nullptr);
+	addButton(PadButton::START, { 234.0f, 108.0f }, { 36.0f, 18.0f }, "pad-button", nullptr);
 }
 
-void ControllerViewComponent::Update(float deltaTime)
+void ControllerViewComponent::UpdateButtons(const ControllerInputDevice* controller)
 {
-	// Null when nothing is plugged in, in which case everything below reads as at rest
-	auto* controller = devices->CurrentController();
-
 	for (auto& [code, lamp] : buttons)
 	{
-		lamp.Set(controller != nullptr && InputView::IsDown(controller->GetButtonState(code)));
+		lamp.Set(controller != nullptr && DeviceUtils::IsDown(controller->GetButtonState(code)));
 	}
+}
 
+void ControllerViewComponent::UpdateSticks(const ControllerInputDevice* controller)
+{
 	for (auto& stick : sticks)
 	{
 		auto offset = Vector2F::Zero;
@@ -122,9 +138,9 @@ void ControllerViewComponent::Update(float deltaTime)
 				controller->GetAxisState(stick.vertical).value);
 		}
 
-		stick.knob.Set(controller != nullptr && InputView::IsDown(controller->GetButtonState(stick.click)));
+		stick.knob.Set(controller != nullptr && DeviceUtils::IsDown(controller->GetButtonState(stick.click)));
 
-		auto position = stick.rest + offset * ((STICK_SIZE - KNOB_SIZE) * 0.5f);
+		auto position = stick.rest + offset * STICK_TRAVEL;
 
 		if ((position - stick.shown).Magnitude() > 0.25f && stick.knob.box != nullptr)
 		{
@@ -132,7 +148,10 @@ void ControllerViewComponent::Update(float deltaTime)
 			stick.knob.box->SetAnchoredPosition(position);
 		}
 	}
+}
 
+void ControllerViewComponent::UpdateTriggers(const ControllerInputDevice* controller)
+{
 	for (auto& trigger : triggers)
 	{
 		auto value = controller != nullptr ? controller->GetAxisState(trigger.axis).value : 0.0f;
@@ -140,10 +159,13 @@ void ControllerViewComponent::Update(float deltaTime)
 		if (std::abs(value - trigger.shown) > 0.005f && trigger.fill != nullptr)
 		{
 			trigger.shown = value;
-			trigger.fill->SetSizeDelta({ TRIGGER_WIDTH * value, 16.0f });
+			trigger.fill->SetSizeDelta({ TRIGGER_WIDTH * value, TRIGGER_HEIGHT });
 		}
 	}
+}
 
+void ControllerViewComponent::UpdateStatus(const ControllerInputDevice* controller)
+{
 	auto message = controller != nullptr
 		? "Connected: " + controller->Name()
 		: std::string("No controller - plug one in any time");
@@ -153,4 +175,34 @@ void ControllerViewComponent::Update(float deltaTime)
 		shownStatus = message;
 		status->SetText(message);
 	}
+}
+
+void ControllerViewComponent::Init()
+{
+	devices = &DeviceUtils::GetDevices(*this);
+}
+
+void ControllerViewComponent::Update(float deltaTime)
+{
+	auto* controller = devices->CurrentController();
+
+	UpdateButtons(controller);
+	UpdateSticks(controller);
+	UpdateTriggers(controller);
+	UpdateStatus(controller);
+}
+
+void ControllerViewComponent::Build(float width, float top)
+{
+	auto self = GetGameObject();
+	auto origin = Vector2F((width - PAD_WIDTH) * 0.5f, top);
+
+	UIFactory::CreateBox(self, origin + Vector2F(0.0f, 56.0f), { PAD_WIDTH, 210.0f }, "pad-body");
+
+	// Later objects draw on top
+	BuildTriggers(origin);
+	BuildSticks(origin);
+	BuildButtons(origin);
+
+	status = UIFactory::CreateLabel(self, "", { 8.0f, top + 280.0f }, { width - 16.0f, 20.0f }, 14.0f, DIM_COLOR);
 }

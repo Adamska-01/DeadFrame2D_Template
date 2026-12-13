@@ -1,14 +1,21 @@
 #pragma once
-#include "Components/Input/InputViewCommon.h"
 #include <Engine/ECS/Component/UI/Button.h>
+#include <Engine/ECS/Component/UI/RectTransform.h>
 #include <Engine/ECS/Entity/Component/Core/GameComponent.h>
+#include <Engine/ECS/Entity/Component/Handle/ComponentHandle.h>
+
+
+namespace DF2D::Core
+{
+	class IInputDeviceProvider;
+}
 
 
 /**
- * @brief Leaves the Input showcase when Escape or the controller's B button is held.
+ * @brief Goes back when Escape or B is held.
  *
- * A tap must not leave: every key and button on this screen is there to be tried. The Back button is
- * kept out of keyboard focus for the same reason, so Tab followed by Enter cannot trigger it.
+ * A tap is not enough, because every key here is meant to be tried. The Back button cannot take
+ * keyboard focus for the same reason.
  */
 class HoldToExitComponent : public DF2D::Engine::GameComponent
 {
@@ -24,7 +31,7 @@ private:
 
 	float fillWidth;
 
-	float held = 0.0f;
+	float heldTime = 0.0f;
 
 	bool hasLeftFocusOrder = false;
 

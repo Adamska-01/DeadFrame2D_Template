@@ -15,20 +15,20 @@ namespace
 
 	constexpr int MIN_RAIL_LENGTH = 2;
 
-	/** @brief Where the labels sit below the swing's centre, unless a long swing pushes them further. */
+	/** @brief Label height below the swing's centre. A long swing pushes them lower. */
 	constexpr float LABEL_MIN_DROP = 230.0f;
 
-	/** @brief Room below the end of the rail for the largest instance: half its diagonal and a gap. */
+	/** @brief Space under the rail for the biggest instance. */
 	constexpr float LABEL_CLEARANCE = 140.0f;
 
-	/** @brief From the first label to the second, in canvas units. */
+	/** @brief Gap between the two labels, in canvas units. */
 	constexpr float LABEL_LINE_OFFSET = 26.0f;
 }
 
 
 SwingGuideComponent::SwingGuideComponent(
 	const ComponentHandle<ExampleComponent>& target,
-	const Parts& parts,
+	const SwingGuideParts& parts,
 	const Vector2F& screenCenter,
 	float uiScale)
 	: target(target),
@@ -71,7 +71,7 @@ void SwingGuideComponent::Redraw(const Vector2F& position, float reach)
 
 	auto drop = std::max(LABEL_MIN_DROP, reach + LABEL_CLEARANCE);
 
-	// Each label's rect is centred on the rail by taking half its own width off
+	// Subtracting half the width centres each label on the rail
 	auto labelX = (position.x + screenCenter.x) / uiScale - parts.title->GetSizeDelta().x * 0.5f;
 	auto labelY = (position.y + screenCenter.y + drop) / uiScale;
 

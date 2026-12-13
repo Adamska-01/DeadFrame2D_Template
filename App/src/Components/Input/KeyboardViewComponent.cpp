@@ -1,8 +1,8 @@
 #include "Components/Input/KeyboardViewComponent.h"
+#include "Utilities/Input/DeviceUtils.h"
+#include "Utilities/UI/UIFactory.h"
 #include <Core/Context/Systems/Input/Devices/Abstractions/IInputDeviceProvider.h>
 #include <Core/Context/Systems/Input/Devices/DeviceTypes/KeyboardInputDevice.h>
-#include <Core/Context/Systems/Input/Input.h>
-#include <Engine/ECS/System/Scene/SceneManager.h>
 
 
 using namespace DF2D::Core;
@@ -15,7 +15,7 @@ namespace
 	constexpr float UNIT = 52.0f;
 	constexpr float GAP = 5.0f;
 
-	/** @brief One key, placed in key units from the keyboard's top-left corner. */
+	/** @brief One key, positioned in key units from the top left. */
 	struct KeyCap
 	{
 		Key code;
@@ -65,24 +65,9 @@ namespace
 }
 
 
-void KeyboardViewComponent::Build(const Vector2F& origin)
-{
-	auto self = GetGameObject();
-
-	for (const auto& cap : LAYOUT)
-	{
-		auto size = Vector2F(cap.width * UNIT - GAP, UNIT - GAP);
-		auto box = InputView::CreateBox(self, origin + Vector2F(cap.column * UNIT, cap.row * UNIT), size, "key");
-
-		InputView::CreateLabel(box->GetGameObject(), cap.label, { 0.0f, size.y * 0.5f - 10.0f }, { size.x - 2.0f, 18.0f }, 14.0f);
-
-		keys.emplace_back(cap.code, InputView::Lamp{ box });
-	}
-}
-
 void KeyboardViewComponent::Init()
 {
-	devices = &InputView::GetDevices(*this);
+	devices = &DeviceUtils::GetDevices(*this);
 }
 
 void KeyboardViewComponent::Update(float deltaTime)
@@ -91,6 +76,21 @@ void KeyboardViewComponent::Update(float deltaTime)
 
 	for (auto& [code, lamp] : keys)
 	{
-		lamp.Set(InputView::IsDown(keyboard->GetButtonState(code)));
+		lamp.Set(DeviceUtils::IsDown(keyboard->GetButtonState(code)));
+	}
+}
+
+void KeyboardViewComponent::Build(const Vector2F& origin)
+{
+	auto self = GetGameObject();
+
+	for (const auto& cap : LAYOUT)
+	{
+		auto size = Vector2F(cap.width * UNIT - GAP, UNIT - GAP);
+		auto box = UIFactory::CreateBox(self, origin + Vector2F(cap.column * UNIT, cap.row * UNIT), size, "key");
+
+		UIFactory::CreateLabel(box->GetGameObject(), cap.label, { 0.0f, size.y * 0.5f - 10.0f }, { size.x - 2.0f, 18.0f }, 14.0f);
+
+		keys.emplace_back(cap.code, Lamp{ box });
 	}
 }
