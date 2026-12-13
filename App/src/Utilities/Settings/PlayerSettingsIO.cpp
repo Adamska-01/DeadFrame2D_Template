@@ -20,29 +20,29 @@ namespace PlayerSettingsIO
 		return std::filesystem::exists(Constants::Paths::Files::PLAYER_SETTINGS);
 	}
 
-	SettingsData Load()
+	PlayerSettings Load()
 	{
 		if (!HasSaveFile())
-			return SettingsData{};
+			return PlayerSettings{};
 
 		try
 		{
-			return DF2D::Utilities::JsonSerializer::DeserializeFromFile<SettingsData>(Constants::Paths::Files::PLAYER_SETTINGS);
+			return DF2D::Utilities::JsonSerializer::DeserializeFromFile<PlayerSettings>(Constants::Paths::Files::PLAYER_SETTINGS);
 		}
 		catch (const std::exception&)
 		{
-			return SettingsData{};
+			return PlayerSettings{};
 		}
 	}
 
-	void Save(const SettingsData& value)
+	void Save(const PlayerSettings& value)
 	{
 		std::filesystem::create_directories(Constants::Paths::Folders::SAVE_DATA);
 
 		DF2D::Utilities::JsonSerializer::SerializeToFile(value, std::string(Constants::Paths::Files::PLAYER_SETTINGS));
 	}
 
-	void Apply(const CoreContext& coreCtx, const SettingsData& value)
+	void Apply(const CoreContext& coreCtx, const PlayerSettings& value)
 	{
 		coreCtx.audioManager->SetMasterVolume(value.masterVolume);
 		coreCtx.audioManager->SetMusicVolume(value.musicVolume);
