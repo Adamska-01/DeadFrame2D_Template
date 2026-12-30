@@ -6,7 +6,6 @@
 #include "Scenes/ExampleScene.h"
 #include "Utilities/Scene/SceneSetup.h"
 #include "Utilities/UI/UIFactory.h"
-#include <Core/Context/Systems/Coroutines/CoroutineScheduler.h>
 #include <Core/Services/Time/Abstractions/ITimeProvider.h>
 #include <Engine/ECS/Component/UI/Layout/HorizontalLayoutGroup.h>
 #include <Engine/ECS/Component/UI/Layout/VerticalLayoutGroup.h>
@@ -47,19 +46,13 @@ namespace
 	constexpr float DEFAULT_TIME_SCALE = 100.0f;
 
 
-	void CreateControls(const ObjectHandle<GameObject>& sidebar, ITimeProvider* frameTimer)
+	void CreateControls(const ObjectHandle<GameObject>& sidebar)
 	{
 		SidebarBuilder::CreateSection(sidebar, "Time scale");
 
 		// Only the lanes that wait in scaled time slow down. The unscaled one keeps its pace.
 		SidebarBuilder::CreateSliderRow(sidebar, "Speed", LABEL_WIDTH, MIN_TIME_SCALE, MAX_TIME_SCALE, DEFAULT_TIME_SCALE, "%",
-			[frameTimer](float value)
-			{
-				if (frameTimer == nullptr)
-					return;
-
-				frameTimer->SetTimeScale(value / 100.0f);
-			});
+			[](float value) { SceneManager::GetServiceContext().frameTimer->SetTimeScale(value / 100.0f); });
 	}
 
 	/** @brief One live number. Returns the text showing its value. */
@@ -74,7 +67,7 @@ namespace
 		return UIFactory::CreateText(stat, { STAT_WIDTH, 30.0f }, "", 22.0f);
 	}
 
-	void CreateStats(const ObjectHandle<GameObject>& sidebar, CoroutineScheduler* scheduler, ITimeProvider* frameTimer)
+	void CreateStats(const ObjectHandle<GameObject>& sidebar)
 	{
 		SidebarBuilder::CreateSection(sidebar, "Live");
 
@@ -84,7 +77,7 @@ namespace
 		auto tasksText = CreateStat(statRow, "Active tasks");
 		auto timeScaleText = CreateStat(statRow, "Time scale");
 
-		sidebar->AddComponent<CoroutineStatsComponent>(scheduler, frameTimer, tasksText, timeScaleText);
+		sidebar->AddComponent<CoroutineStatsComponent>(tasksText, timeScaleText);
 	}
 
 	// Parented to the canvas so they stay at the bottom of the sidebar
@@ -108,20 +101,11 @@ namespace
 }
 
 
-namespace DF2D::Core
-{
-	class CoroutineScheduler;
-	class ITimeProvider;
-}
-
-
 namespace CoroutineSidebarBuilder
 {
 	void Build(
 		const ObjectHandle<GameObject>& canvasObject,
 		float height,
-		CoroutineScheduler* scheduler,
-		ITimeProvider* frameTimer,
 		const ComponentHandle<CoroutineDemoComponent>& demo)
 	{
 		// Leaves room for the buttons below
@@ -138,8 +122,8 @@ namespace CoroutineSidebarBuilder
 			"co_await a delay, and the scheduler picks the function up again when the wait is over. "
 			"Start them together, cancel one, or have one wait for another.");
 
-		CreateControls(sidebar, frameTimer);
-		CreateStats(sidebar, scheduler, frameTimer);
+		CreateControls(sidebar);
+		CreateStats(sidebar);
 		CreateActionButtons(canvasObject, demo);
 	}
 }
