@@ -6,7 +6,9 @@
 #include <vector>
 
 
-/** @brief The layout groups of the layout section, and the controls' targets among them. */
+/**
+ * @brief The layout groups that the layout section's controls act on.
+ */
 struct LayoutDemoParts
 {
 	std::vector<DF2D::Engine::ComponentHandle<DF2D::Engine::LayoutGroup>> groups;
