@@ -1,0 +1,55 @@
+/*
+	Coroutines showcase, loaded after theme.rcss and example.rcss.
+
+	The stage is a card with a track and a puck for each lane. A puck is amber while its coroutine
+	runs, blue once it finished and red if it was cancelled.
+*/
+
+.coroutine-stage
+{
+	box-sizing: border-box;
+}
+
+.coroutine-track
+{
+	background-color: #2a2a31ff;
+	border-radius: 2dp;
+}
+
+.coroutine-puck
+{
+	box-sizing: border-box;
+	background-color: #3a3a44ff;
+	border: 2dp #6a6a74ff;
+	border-radius: 14dp;
+}
+
+/* The second runner of the hand-off, so the two can be told apart where they meet. */
+.coroutine-puck.partner
+{
+	border-radius: 6dp;
+}
+
+.coroutine-puck.running
+{
+	background-color: #e0a030ff;
+	border-color: #ffd27aff;
+}
+
+.coroutine-puck.done
+{
+	background-color: #5ac8faff;
+	border-color: #a8e4fcff;
+}
+
+.coroutine-puck.cancelled
+{
+	background-color: #e05a4aff;
+	border-color: #f2958aff;
+}
+
+/* The lane buttons are 100dp wide: with the shared 18dp side padding "CANCEL" overflows and loses its centring. */
+.coroutine-stage button
+{
+	padding: 10dp 0dp;
+}
