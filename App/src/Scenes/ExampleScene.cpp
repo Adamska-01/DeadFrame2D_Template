@@ -4,9 +4,11 @@
 #include "Scenes/ExampleScene.h"
 #include "Scenes/SettingsScene.h"
 #include "Showcases/BlueprintsShowcase.h"
+#include "Showcases/CoroutinesShowcase.h"
 #include "Showcases/InputShowcase.h"
 #include "Showcases/ParticlesShowcase.h"
 #include "Showcases/PhysicsShowcase.h"
+#include "Showcases/UIShowcase.h"
 #include "Utilities/Scene/SceneSetup.h"
 #include "Utilities/Settings/PlayerSettingsIO.h"
 #include "Utilities/UI/UIFactory.h"
@@ -47,6 +49,8 @@ void ExampleScene::CreateShowcases()
 	showcases.push_back(BlueprintsShowcase::Create());
 	showcases.push_back(PhysicsShowcase::Create());
 	showcases.push_back(InputShowcase::Create());
+	showcases.push_back(CoroutinesShowcase::Create());
+	showcases.push_back(UIShowcase::Create());
 
 	assert(showcases.size() <= MAX_ROWS);
 }
