@@ -1,8 +1,8 @@
 /*
 	UI showcase, loaded after theme.rcss and example.rcss.
 
-	Sections are cards. Inside them, a demo area frames whatever a layout group or scroll view arranges,
-	and a tile is the plain coloured block used to see where things end up.
+	A demo area frames what a layout group or scroll view arranges. A tile is a plain coloured block that
+	shows where things end up.
 */
 
 .section
