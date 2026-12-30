@@ -1,7 +1,7 @@
 /*
 	Coroutines showcase, loaded after theme.rcss and example.rcss.
 
-	The stage is a card with a track and a puck for each lane. A puck is amber while its coroutine
+	The stage is a card with a track and a marker for each lane. A marker is amber while its coroutine
 	runs, blue once it finished and red if it was cancelled.
 */
 
@@ -16,7 +16,7 @@
 	border-radius: 2dp;
 }
 
-.coroutine-puck
+.coroutine-marker
 {
 	box-sizing: border-box;
 	background-color: #3a3a44ff;
@@ -25,24 +25,24 @@
 }
 
 /* The second runner of the hand-off, so the two can be told apart where they meet. */
-.coroutine-puck.partner
+.coroutine-marker.partner
 {
 	border-radius: 6dp;
 }
 
-.coroutine-puck.running
+.coroutine-marker.running
 {
 	background-color: #e0a030ff;
 	border-color: #ffd27aff;
 }
 
-.coroutine-puck.done
+.coroutine-marker.done
 {
 	background-color: #5ac8faff;
 	border-color: #a8e4fcff;
 }
 
-.coroutine-puck.cancelled
+.coroutine-marker.cancelled
 {
 	background-color: #e05a4aff;
 	border-color: #f2958aff;
